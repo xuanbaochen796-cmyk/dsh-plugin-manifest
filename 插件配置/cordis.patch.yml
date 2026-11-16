@@ -1,0 +1,210 @@
+# Your patch layer for this dsh profile, applied after every bundle layer:
+# a top-level YAML array of loader patch entries (id-targeted config
+# overrides, disables, and insert lists; `!!js` expressions allowed).
+- id: ui-settings-account
+  name: "@deepseek-ai/dsh-client-ui-settings-account"
+  config:
+    version: 1
+    step: done
+    purpose: both
+    process: detailed
+    completion: completed
+    usage: detailed
+    developerTools: true
+- id: ui-chat
+  name: "@deepseek-ai/dsh-client-ui-chat"
+  config:
+    transcriptView: detailed
+    performanceUsage: detailed
+    linkOpening: new-tab
+- id: ui-settings
+  name: "@deepseek-ai/dsh-client-ui-settings"
+  config:
+    enabled: true
+- id: ui-theme
+  name: "@deepseek-ai/dsh-client-ui-theme"
+  config:
+    preference: system
+    fontSize: 15
+    codeFontSize: 11
+    terminalFontSize: 13
+- id: ui-conversation
+  name: "@deepseek-ai/dsh-client-ui-conversation"
+  config:
+    busyEnter: queue
+- id: subagent
+  name: "@deepseek-ai/dsh-subagent"
+  config:
+    maxActiveSubagents: 6
+# ——— 以下 7 条于 2026-10-09 按《04-DSH插件清单/DSH-插件安装清单.md》§2.2 从 0.2.0-rc.2 profile 补齐（原 8 条，agency-agents 那条 2026-11-16 删除：插件已不装） ———
+- id: ui-settings-general
+  name: "@deepseek-ai/dsh-client-ui-settings-general"
+  config:
+    welcomeNoticeVersion: 2026-09-28.1
+- id: better-sidebar
+  name: dsh-better-sidebar
+  config:
+    agentOpenTools: false
+    guideOrder:
+      - dsh-better-sidebar:files::files
+      - "@deepseek-ai/dsh-client-ui-sidebar-terminal::new"
+      - dsh-better-sidebar:git::git
+      - dsh-context::dsh-context
+      - "@deepseek-ai/dsh-client-ui-sidebar-browser::new"
+      - dsh-better-sidebar:subagent::subagent
+      - dsh-better-sidebar:sidechat::sidechat
+      - dsh-better-sidebar:dsh-mnemon:memory::dsh-mnemon:memory
+- id: llm-pi-ai
+  name: "@deepseek-ai/dsh-llm-pi-ai"
+  config:
+    providers: {}
+- id: agent-default-model
+  name: "@deepseek-ai/dsh-agent-default-model"
+  config:
+    provider: deepseek-official
+    model: deepseek-flash
+    reasoningEffort: high
+- id: speech-to-text
+  name: "@deepseek-ai/dsh-experimental-speech-to-text"
+  config:
+    defaultProvider: sensevoice-local
+    language: auto
+- id: univer
+  name: dsh-univer-office
+  config:
+    autoOpenLivePreview: false
+    conversationReviewCards: false
+- id: llm-deepseek-account
+  name: "@deepseek-ai/dsh-llm-deepseek-account"
+  config:
+    models: []
+# ——— 2026-10-10 提示词增强：把单次增强的输出 token 上限从默认 2048 提到 8192 ———
+- id: prompt-enhance
+  name: dsh-prompt-enhance
+  config:
+    maxOutputTokens: 8192
+- id: mnemon
+  name: dsh-mnemon
+  config:
+    remoteAccess: read-only
+    storageScope: workspace
+    runtimeUserScope: global
+    timeoutMs: 10000
+    defaultRecallLimit: 10
+    embedding:
+      enabled: true
+      endpoint: http://localhost:11434
+      model: nomic-embed-text
+      apiKey: ""
+      protocol: openai
+    memoryView:
+      strategyTypeId: default-three-tier
+      entries:
+        include:mnemon-strategy-light-context:
+          config: {}
+        include:mnemon-strategy-auto-capture:
+          config: {}
+    recallQuality:
+      policy: strict-v1
+      lowScoreThreshold: 0.25
+      highScoreThreshold: 0.6
+      candidateMultiplier: 3
+      maxMediumResults: 4
+      maxUnknownResults: 2
+    routingGuidance: true
+    tabEnabled: true
+    writeEnabled: true
+    lifecycleEnabled: true
+    recallMode: guided
+    writebackMode: guided
+    idleReviewMs: 30000
+    idleReview:
+      enabled: true
+      runtimeMemory: true
+      persistWatermark: false
+      provider: spawn
+      fallback: spawn
+      agentTeams: pause
+      minIntervalMs: 300000
+      maxPerSession: 20
+      maxContextChars: 24000
+      maxTokens: 4096
+    skills:
+      evolution: true
+      allowCreate: true
+      allowUpdate: true
+      autoBacktest: true
+      hints: true
+      sidebar: false
+      reviewThreshold: 5
+      idleSeconds: 20
+      cooldownSeconds: 150
+      minConfidence: 0.6
+      expiryDays: 7
+      maxPendingPerSession: 5
+      casesPerRun: 8
+- id: agent-preset-registry
+  name: "@deepseek-ai/dsh-agent-preset-registry"
+  config:
+    default: standard
+    selectedDefault: ops-ptc
+- id: web
+  name: "@deepseek-ai/dsh-web"
+  config:
+    searchProvider: ddg
+    fetchProvider: fs-quality-fetch
+- id: pwsh-sandbox
+  name: "@deepseek-ai/dsh-pwsh-sandbox"
+  config:
+    timeoutMs: 60000
+- id: dsh-context
+  name: dsh-context
+  config:
+    defaultOverviewRange: 30d
+- id: permission
+  name: "@deepseek-ai/dsh-permission-presets"
+  config:
+    presets:
+      read-only:
+        sandbox: read-only
+        approval: ask
+      workspace-write:
+        sandbox: workspace-write
+        approval: ask
+      danger-full-access:
+        sandbox: danger-full-access
+        approval: never
+    defaultPreset: workspace-write
+- id: michengai-btw
+  disabled: false
+- id: mcp-dsh-computer-use-win
+  name: dsh-computer-use-win
+  config:
+    progressOverlayEnabled: true
+    progressOverlayMode: source
+    progressOverlayOpacity: 60
+    progressOverlayWidth: 360
+    progressOverlayHeight: 240
+    progressOverlayPosition: custom
+    progressOverlayX: 2189
+    progressOverlayY: 173
+    progressOverlayLocked: true
+    progressLockShortcut: ""
+    progressPreviewToken: 1794655416900
+    mode: full
+    communityNote: link
+- id: web-search-deepseek
+  name: "@deepseek-ai/dsh-web-search-deepseek"
+  config:
+    apiKeyEnv: DEEPSEEK_API_KEY
+    maxUses: 10
+- id: mnemon-strategy-auto-capture
+  disabled: false
+- id: mnemon-strategy-light-context
+  disabled: false
+- id: skills-manager
+  disabled: false
+- id: univer
+  disabled: false
+- id: dsh-rewind-plugin
+  disabled: false

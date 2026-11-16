@@ -1,0 +1,129 @@
+# cordis.patch.yml —— 只含「插件相关」的条目（从同目录 cordis.patch.yml 摘出，2026-11-16 本机快照）
+# 用法：把下面整段（含本注释可删）追加/合并到你 profile 的 cordis.patch.yml 顶层数组；
+#      宿主自带条目（ui-* / llm-* / subagent / speech-to-text / permission / agent-default-model 等）没有放进来。
+#      每条的 id 与说明见同目录 README.md 的「条目归属」表。
+#      本机原另有 13 条已失效行（dsh-ops 旧 id、agency-agents 等），2026-11-16 已从全量快照删除，不在此收录。
+
+# 与插件直接相关的 13 条：
+- id: better-sidebar
+  name: dsh-better-sidebar
+  config:
+    agentOpenTools: false
+    guideOrder:
+      - dsh-better-sidebar:files::files
+      - "@deepseek-ai/dsh-client-ui-sidebar-terminal::new"
+      - dsh-better-sidebar:git::git
+      - dsh-context::dsh-context
+      - "@deepseek-ai/dsh-client-ui-sidebar-browser::new"
+      - dsh-better-sidebar:subagent::subagent
+      - dsh-better-sidebar:sidechat::sidechat
+      - dsh-better-sidebar:dsh-mnemon:memory::dsh-mnemon:memory
+- id: univer
+  name: dsh-univer-office
+  config:
+    autoOpenLivePreview: false
+    conversationReviewCards: false
+- id: prompt-enhance
+  name: dsh-prompt-enhance
+  config:
+    maxOutputTokens: 8192
+- id: mnemon
+  name: dsh-mnemon
+  config:
+    remoteAccess: read-only
+    storageScope: workspace
+    runtimeUserScope: global
+    timeoutMs: 10000
+    defaultRecallLimit: 10
+    embedding:
+      enabled: true
+      endpoint: http://localhost:11434
+      model: nomic-embed-text
+      apiKey: ""
+      protocol: openai
+    memoryView:
+      strategyTypeId: default-three-tier
+      entries:
+        include:mnemon-strategy-light-context:
+          config: {}
+        include:mnemon-strategy-auto-capture:
+          config: {}
+    recallQuality:
+      policy: strict-v1
+      lowScoreThreshold: 0.25
+      highScoreThreshold: 0.6
+      candidateMultiplier: 3
+      maxMediumResults: 4
+      maxUnknownResults: 2
+    routingGuidance: true
+    tabEnabled: true
+    writeEnabled: true
+    lifecycleEnabled: true
+    recallMode: guided
+    writebackMode: guided
+    idleReviewMs: 30000
+    idleReview:
+      enabled: true
+      runtimeMemory: true
+      persistWatermark: false
+      provider: spawn
+      fallback: spawn
+      agentTeams: pause
+      minIntervalMs: 300000
+      maxPerSession: 20
+      maxContextChars: 24000
+      maxTokens: 4096
+    skills:
+      evolution: true
+      allowCreate: true
+      allowUpdate: true
+      autoBacktest: true
+      hints: true
+      sidebar: false
+      reviewThreshold: 5
+      idleSeconds: 20
+      cooldownSeconds: 150
+      minConfidence: 0.6
+      expiryDays: 7
+      maxPendingPerSession: 5
+      casesPerRun: 8
+- id: agent-preset-registry
+  name: "@deepseek-ai/dsh-agent-preset-registry"
+  config:
+    default: standard
+    selectedDefault: ops-ptc
+- id: web
+  name: "@deepseek-ai/dsh-web"
+  config:
+    searchProvider: ddg
+    fetchProvider: fs-quality-fetch
+- id: dsh-context
+  name: dsh-context
+  config:
+    defaultOverviewRange: 30d
+- id: michengai-btw
+  disabled: false
+- id: mcp-dsh-computer-use-win
+  name: dsh-computer-use-win
+  config:
+    progressOverlayEnabled: true
+    progressOverlayMode: source
+    progressOverlayOpacity: 60
+    progressOverlayWidth: 360
+    progressOverlayHeight: 240
+    progressOverlayPosition: custom
+    progressOverlayX: 2189
+    progressOverlayY: 173
+    progressOverlayLocked: true
+    progressLockShortcut: ""
+    progressPreviewToken: 1794655416900
+    mode: full
+    communityNote: link
+- id: mnemon-strategy-auto-capture
+  disabled: false
+- id: mnemon-strategy-light-context
+  disabled: false
+- id: skills-manager
+  disabled: false
+- id: dsh-rewind-plugin
+  disabled: false

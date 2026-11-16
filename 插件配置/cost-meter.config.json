@@ -1,0 +1,331 @@
+{
+  "_说明": "dsh-cost-meter 的 ledger.json → config 块（2026-11-16 本机实测，已剔除 prices 价格表：本机那份 2011011 字节，价格表由插件内置并会自行从官方文档同步，不必抄）。用法：把 config 里的键逐个写进 %DSH_HOME%\\storages\\cost-meter\\ledger.json 的 config 对象（该文件同时含全部用量账目，别整份覆盖），或装完在设置页照它设一遍。",
+  "_来源": "%DSH_HOME%\\storages\\cost-meter\\ledger.json（config 块）",
+  "config": {
+    "queryAccounts": {},
+    "peakTimeZone": "auto",
+    "locale": "auto",
+    "position": "dock",
+    "sidebar": true,
+    "currency": "CNY",
+    "symbol": "¥",
+    "decimals": 4,
+    "exchangeRateAuto": true,
+    "fxRates": {
+      "USD": 1,
+      "CNY": 6.6719,
+      "EUR": 0.90481
+    },
+    "exchangeRateCheckedAt": 1794802914621,
+    "exchangeRateDate": "2026-11-13",
+    "exchangeRate": 6.6719,
+    "pricingCurrency": "USD",
+    "peakEnabled": true,
+    "peakEffectiveAt": "2026-08-01T00:00:00Z",
+    "peakWindows": [
+      {
+        "start": 1,
+        "end": 4
+      },
+      {
+        "start": 6,
+        "end": 10
+      }
+    ],
+    "peakHolidays": [
+      "2026-09-25",
+      "2026-09-26",
+      "2026-09-27",
+      "2026-10-01",
+      "2026-10-02",
+      "2026-10-03",
+      "2026-10-04",
+      "2026-10-05",
+      "2026-10-06",
+      "2026-10-07"
+    ],
+    "peakNotice": true,
+    "peakAlertEnabled": true,
+    "peakAlertAhead": 2,
+    "peakAlertTarget": "both",
+    "peakAlertPosition": "center",
+    "peakAlertWebNotify": false,
+    "showSessionId": false,
+    "sessionListCosts": false,
+    "sessionListCostPeriod": "total",
+    "hideOfficialBalance": false,
+    "hideBudget": false,
+    "hideTodayCost": false,
+    "modelStatistics": {},
+    "localSavings": {
+      "enabled": false,
+      "providerPrefix": "local",
+      "referenceModel": "deepseek-flash",
+      "priceTier": "offPeak"
+    },
+    "hideSessionCostHeader": false,
+    "hideSessionCostDock": false,
+    "hideTurnCost": false,
+    "sessionCostCompact": false,
+    "followSkinTransparency": false,
+    "contextCostsEnabled": true,
+    "contextCostsPromptSeen": true,
+    "statisticsBasis": "auto",
+    "sidebarTodayMetric": "both",
+    "sidebarTodayBalanceInline": false,
+    "sidebarTextOnly": false,
+    "planQuotaStyle": "bars",
+    "sidebarOrder": [
+      "today",
+      "balance",
+      "peak"
+    ],
+    "showTotalWithPlan": false,
+    "includeSubagentCost": true,
+    "codexQuotaEnabled": false,
+    "codexQuotaSidebar": false,
+    "codexQuotaStrip": true,
+    "codexQuotaSource": "auto",
+    "codexCompatPromptDismissed": false,
+    "codexCompatHistoryAppliedAt": 0,
+    "sidebarSimple": false,
+    "sidebarSimplePromptSeen": true,
+    "sidebarModels": {
+      "enabled": false,
+      "period": "today",
+      "topN": 5,
+      "summary": "total",
+      "position": "last",
+      "defaultOpen": false,
+      "remember": true,
+      "tokens": false,
+      "shares": true,
+      "refreshSeconds": 60,
+      "dock": false
+    },
+    "sidebarSummaryPromptSeen": true,
+    "billionContextNoticeEnabled": true,
+    "billionContextNoticesSeen": [
+      "usage_missing:5"
+    ],
+    "billingStorageRetentionDays": 7,
+    "sidebarStyle": "summary",
+    "legacyAutoImportedAt": 1790871706634,
+    "peakStyle": "progress",
+    "peakTimeDisplay": "both",
+    "peakProgressPromptSeen": true,
+    "priceMatch": "auto",
+    "priceMatchDismissed": [],
+    "priceOverrides": {},
+    "priceTableDisplay": {},
+    "budget": {
+      "enabled": true,
+      "amount": 300,
+      "period": "month",
+      "customStart": null,
+      "customEnd": null,
+      "detail": true
+    },
+    "codingPlans": {
+      "opendesign": {
+        "enabled": false,
+        "display": "settings",
+        "refreshMinutes": 15,
+        "apiKey": "",
+        "workspaceId": ""
+      },
+      "factory": {
+        "enabled": false,
+        "display": "settings",
+        "refreshMinutes": 15,
+        "apiKey": "",
+        "orgId": "",
+        "factoryPool": "standard"
+      },
+      "anthropic": {
+        "enabled": false,
+        "display": "settings",
+        "refreshMinutes": 15,
+        "apiKey": ""
+      },
+      "zai": {
+        "enabled": false,
+        "display": "settings",
+        "refreshMinutes": 15,
+        "apiKey": ""
+      },
+      "minimax": {
+        "enabled": false,
+        "display": "both",
+        "refreshMinutes": 15,
+        "apiKey": "",
+        "baseUrl": ""
+      },
+      "kimi": {
+        "enabled": false,
+        "display": "settings",
+        "refreshMinutes": 15,
+        "apiKey": ""
+      },
+      "openrouter": {
+        "enabled": false,
+        "display": "settings",
+        "refreshMinutes": 15,
+        "apiKey": ""
+      },
+      "siliconflow": {
+        "enabled": false,
+        "display": "settings",
+        "refreshMinutes": 15,
+        "apiKey": ""
+      },
+      "commandcode": {
+        "enabled": false,
+        "display": "settings",
+        "refreshMinutes": 15,
+        "apiKey": ""
+      },
+      "clinepass": {
+        "enabled": false,
+        "display": "settings",
+        "refreshMinutes": 15,
+        "apiKey": ""
+      },
+      "scnet": {
+        "enabled": false,
+        "display": "settings",
+        "refreshMinutes": 15,
+        "apiKey": "",
+        "planCredits": 240000,
+        "planStart": ""
+      },
+      "qwen": {
+        "enabled": false,
+        "display": "settings",
+        "refreshMinutes": 15,
+        "apiKey": "",
+        "quotaSource": "local",
+        "planCredits": 500000,
+        "planStart": "",
+        "rates": {}
+      },
+      "volcengine": {
+        "enabled": false,
+        "display": "settings",
+        "refreshMinutes": 15,
+        "apiKey": "",
+        "accessKeyId": "",
+        "secretAccessKey": ""
+      }
+    },
+    "balance": {
+      "display": "both",
+      "refreshMinutes": 5,
+      "showProgressBar": false,
+      "showSource": false,
+      "officialChannelOnly": false,
+      "quickHide": false,
+      "budgetCap": null,
+      "reconcile": true,
+      "clickHintSeen": true
+    },
+    "goQuota": {
+      "enabled": true,
+      "display": "both",
+      "refreshMinutes": 15,
+      "apiKey": "",
+      "main": "rolling",
+      "detail": true
+    },
+    "customBalance": {
+      "enabled": false,
+      "display": "both",
+      "refreshMinutes": 15,
+      "label": "",
+      "labelEn": "",
+      "dashboardUrl": "",
+      "unit": "USD",
+      "convertToDisplayCurrency": false,
+      "allowInsecureHttp": false,
+      "request": {
+        "url": "",
+        "method": "GET",
+        "headers": {}
+      },
+      "extract": {
+        "remaining": {
+          "op": "subtract",
+          "paths": [
+            "info.max_budget",
+            "info.spend"
+          ]
+        },
+        "maxBudget": "info.max_budget",
+        "spend": "info.spend",
+        "unit": "USD"
+      }
+    },
+    "customBalances": [],
+    "gatewayQuotas": {
+      "sources": []
+    },
+    "corner": {
+      "enabled": false,
+      "goRolling": true,
+      "goWeekly": true,
+      "goMonthly": true,
+      "budget": true
+    },
+    "quotaStrip": {
+      "enabled": false,
+      "budget": true,
+      "go": true,
+      "plans": true,
+      "promptSeen": true
+    },
+    "barDirections": {
+      "balance": "remaining",
+      "budget": "used",
+      "go": "used",
+      "plan": "used"
+    },
+    "usage": {
+      "position": "cost"
+    },
+    "planBilling": {
+      "providers": {
+        "opendesign": "plan",
+        "factory": "auto",
+        "anthropic": "auto",
+        "zai": "auto",
+        "minimax": "auto",
+        "kimi": "auto",
+        "openrouter": "api",
+        "siliconflow": "api",
+        "commandcode": "auto",
+        "clinepass": "auto",
+        "scnet": "auto",
+        "volcengine": "auto",
+        "qwen": "auto",
+        "baidu-coding": "plan",
+        "mimo": "auto",
+        "workbuddy": "auto",
+        "go": "auto",
+        "codex": "auto",
+        "volcengine-agent": "plan",
+        "tencent-coding": "plan",
+        "tencent-token": "plan",
+        "antigravity": "auto",
+        "stepfun": "auto"
+      },
+      "models": {},
+      "modelPlans": {},
+      "autoProviders": [
+        "go"
+      ]
+    },
+    "historyDays": 180,
+    "fetchedAt": null,
+    "priceSource": "bundled"
+  }
+}

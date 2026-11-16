@@ -1,0 +1,63 @@
+{
+    "config": {
+        "antiRepeat": {
+            "recentLimit": 20
+        },
+        "whaleTail": true,
+        "whaleTailMotion": {
+            "enabled": true,
+            "animation": "sway",
+            "toolSwitchEnabled": true,
+            "toolSwitchChance": 0.05
+        },
+        "danmaku": {
+            "enabled": false,
+            "fixed": {
+                "reserveBands": true,
+                "anchorBottomToHost": true
+            }
+        },
+        "appearance": {
+            "fontSize": 15
+        }
+    },
+    "phrases": {
+        "zh": {
+            "thinking": [],
+            "running": [],
+            "long": []
+        },
+        "en": {
+            "thinking": [],
+            "running": [],
+            "long": []
+        }
+    },
+    "packs": [
+        {
+            "id": "reverse-proxy",
+            "phrases": {
+                "zh": {
+                    "thinking": []
+                }
+            }
+        }
+    ],
+    "enabledPacks": [
+        "reverse-proxy",
+        "deepseek",
+        "western-ai",
+        "china-ai",
+        "coding",
+        "sysadmin",
+        "math-physics",
+        "slacking",
+        "internet-memes",
+        "daily",
+        "community"
+    ],
+    "schedule": [],
+    "presets": [],
+    "settingsVersion": 3,
+    "configMirrorHash": "b98d5468f7f1ba46277a474012fd7ba1"
+}

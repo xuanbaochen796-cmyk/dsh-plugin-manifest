@@ -1,0 +1,9 @@
+# 缓存与系统文件
+__pycache__/
+*.pyc
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# 演示派生物：5.3 MB 二进制，可由 univer演示/脚本/ + svg/ 重建（README §3）；截图与导出件是证据，仍入库
+univer演示/*.univer
