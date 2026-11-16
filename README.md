@@ -39,7 +39,7 @@
 
 ### 2.1 目录本体
 
-本目录共四件：本文导读、[`插件配置/`](插件配置/README.md)（安装原文 ＋ 7 件设置快照实体文件 ＋ 该目录自己的 README）、`_脚本/`（3 个只读小工具：`asar-cat.mjs`／`asar-list.mjs`／`npm-times.mjs`）、[`univer演示/`](univer演示/README.md)（Univer 四个 Unit 演示的 md／SVG 源、12 个 `univer_*` 调用脚本、截图与导出件各一份）。子目录 `插件测试\` 已于 2026-10-28 按作者指令删除（异机快照，进回收站）。**本目录自 2026-11-16 起是 Git 仓**（所有者手动建，分支 `master`，基线提交 `6da95a4`）：回退＝`git checkout`／翻 commit；裸仓镜像在 `../DR/git-dr/02-DSH插件清单.git`；5.3 MB 的 `univer演示/*.univer` 是派生物、不入库。2026-11-16 之前的各轮改前件仍在 `../DR/workspace-dr/02-DSH插件清单/`（登记于 `../DR/workspace-dr/MANIFEST-2026.md`；旧的 `../backfile/` 已整批移入 `../DR/history/` 只读）。
+本目录共四件：本文导读、[`插件配置/`](插件配置/README.md)（安装原文 ＋ 7 件设置快照实体文件 ＋ 该目录自己的 README）、`_脚本/`（3 个只读小工具：`asar-cat.mjs`／`asar-list.mjs`／`npm-times.mjs`）、[`univer演示/`](univer演示/README.md)（Univer 四个 Unit 演示的 md／SVG 源、12 个 `univer_*` 调用脚本、截图与导出件各一份）。子目录 `插件测试\` 已于 2026-10-28 按作者指令删除（异机快照，进回收站）。**本目录自 2026-11-16 起是 Git 仓**（所有者手动建，分支 `main`，基线提交 `6da95a4`）：回退＝`git checkout`／翻 commit；裸仓镜像在 `../DR/git-dr/02-DSH插件清单.git`；5.3 MB 的 `univer演示/*.univer` 是派生物、不入库。2026-11-16 之前的各轮改前件仍在 `../DR/workspace-dr/02-DSH插件清单/`（登记于 `../DR/workspace-dr/MANIFEST-2026.md`；旧的 `../backfile/` 已整批移入 `../DR/history/` 只读）。
 
 原文成长史只记口径变化，不记行数：2026-10-02 落笔 → 10-12 自足版重写（删掉写死版本的命令）→ 10-16 收窄到「本机实装」→ 10-28 补第 19 条 → 11-02 补第 20 条并把设置快照拆成目录 → 11-16 第 16 条换成 `dsh-deadline-guard`、按新宿主重抄快照。细节见 §3.1 与 `../log/`。
 
@@ -74,7 +74,7 @@
 
 ### 3.1 原文历代口径（按轮次，最新在前）
 
-- **2026-11-16 建仓**：所有者把本目录做成 Git 仓（分支 `master`，提交身份 `xuan`／`xuanbaochen796@gmail.com`）。基线提交 `6da95a4` 收 42 个文件；`univer演示/*.univer`（5.3 MB，可由 `univer演示/脚本/` ＋ `svg/` 重建）与缓存类文件写进 `.gitignore` 不入库，截图／导出件作为证据入库。裸仓镜像 `../DR/git-dr/02-DSH插件清单.git`（`git fsck --full` 通过；克隆后 `README.md` 与 `插件配置/cordis.patch.yml` 的 sha256 与原件一致）；`../repos.lock`／根 `README.md`／`../AGENTS.md`／`../DR/` 同步登记。
+- **2026-11-16 建仓**：所有者把本目录做成 Git 仓（分支 2026-11-16 当日晚些时候由 `master` 统一改名为 `main`，提交号不变；提交身份 `xuan`／`xuanbaochen796@gmail.com`）。基线提交 `6da95a4` 收 42 个文件；`univer演示/*.univer`（5.3 MB，可由 `univer演示/脚本/` ＋ `svg/` 重建）与缓存类文件写进 `.gitignore` 不入库，截图／导出件作为证据入库。裸仓镜像 `../DR/git-dr/02-DSH插件清单.git`（`git fsck --full` 通过；克隆后 `README.md` 与 `插件配置/cordis.patch.yml` 的 sha256 与原件一致）；`../repos.lock`／根 `README.md`／`../AGENTS.md`／`../DR/` 同步登记。
 - **2026-11-16（第十二轮）按现状更新**：宿主升 **0.2.2-rc.3**；第 16 条 `dsh-task-progress` → **`dsh-deadline-guard`**（GitHub 源码包）；`dsh-ops` 0.5.4 把 8 个 id 收成单行 `dsh-ops`；mnemon 11 个 id；`billion-context` 计 `bili-native`＋`bili-compaction-gate`；`dsh-unlag` 计 `dsh-unlag`＋`hmr` ⇒ 挂载 id **26 → 32**（30 启用／2 停用）；bundles **28 → 27**（官方自带 8 → 7）。§1／§2／§3.2／§4／附录 A／C（清理后重抄 28 条）／D 全同步。同日按作者批准清理 profile 现场：删 13 个失效 id／15 条失效 entry、回收 `compatibility.json`、`billion-context` 对齐 0.1.215。
 - **2026-11-02（第十一轮）原文搬进 `插件配置/`**（作者：一个文件夹方便转发或移动）：`插件配置/` 从此＝可整体转发的单包；原文 12 处相对链接改成同目录形式，本导读与根 README 同步。
 - **2026-11-02（第十轮）更新整理 ＋ 设置快照拆包**：补第 20 条 `dsh-unlag`（桌面端刷新按钮，挂载 id `dsh-unlag`）；第 14 条 `dsh-ops` 改写为 0.4.4 口径（6 个 id 默认启用、3 个默认停用）；附录 C 拆出成 `插件配置/`。
