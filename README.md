@@ -39,7 +39,7 @@
 
 ### 2.1 目录本体
 
-本目录只有两件：[`插件配置/`](插件配置/README.md)（安装原文 ＋ 7 件设置快照实体文件 ＋ 该目录自己的 README）与本文导读。子目录 `插件测试\` 已于 2026-10-28 按作者指令删除（异机快照，进回收站）。**没有脚本、没有备份副本** —— 回退点在 `../DR/workspace-dr/02-DSH插件清单/`（本目录不是 Git 仓，按 `HowtouseWorkspace/` §4.1「未入库件」口径复制＋登记 `MANIFEST-<年>.md`；旧的 `../backfile/` 已整批移入 `../DR/history/` 只读）。
+本目录共四件：本文导读、[`插件配置/`](插件配置/README.md)（安装原文 ＋ 7 件设置快照实体文件 ＋ 该目录自己的 README）、`_脚本/`（3 个只读小工具：`asar-cat.mjs`／`asar-list.mjs`／`npm-times.mjs`）、[`univer演示/`](univer演示/README.md)（Univer 四个 Unit 演示的 md／SVG 源、12 个 `univer_*` 调用脚本、截图与导出件各一份）。子目录 `插件测试\` 已于 2026-10-28 按作者指令删除（异机快照，进回收站）。**本目录自 2026-11-16 起是 Git 仓**（所有者手动建，分支 `master`，基线提交 `6da95a4`）：回退＝`git checkout`／翻 commit；裸仓镜像在 `../DR/git-dr/02-DSH插件清单.git`；5.3 MB 的 `univer演示/*.univer` 是派生物、不入库。2026-11-16 之前的各轮改前件仍在 `../DR/workspace-dr/02-DSH插件清单/`（登记于 `../DR/workspace-dr/MANIFEST-2026.md`；旧的 `../backfile/` 已整批移入 `../DR/history/` 只读）。
 
 原文成长史只记口径变化，不记行数：2026-10-02 落笔 → 10-12 自足版重写（删掉写死版本的命令）→ 10-16 收窄到「本机实装」→ 10-28 补第 19 条 → 11-02 补第 20 条并把设置快照拆成目录 → 11-16 第 16 条换成 `dsh-deadline-guard`、按新宿主重抄快照。细节见 §3.1 与 `../log/`。
 
@@ -74,6 +74,7 @@
 
 ### 3.1 原文历代口径（按轮次，最新在前）
 
+- **2026-11-16 建仓**：所有者把本目录做成 Git 仓（分支 `master`，提交身份 `xuan`／`xuanbaochen796@gmail.com`）。基线提交 `6da95a4` 收 42 个文件；`univer演示/*.univer`（5.3 MB，可由 `univer演示/脚本/` ＋ `svg/` 重建）与缓存类文件写进 `.gitignore` 不入库，截图／导出件作为证据入库。裸仓镜像 `../DR/git-dr/02-DSH插件清单.git`（`git fsck --full` 通过；克隆后 `README.md` 与 `插件配置/cordis.patch.yml` 的 sha256 与原件一致）；`../repos.lock`／根 `README.md`／`../AGENTS.md`／`../DR/` 同步登记。
 - **2026-11-16（第十二轮）按现状更新**：宿主升 **0.2.2-rc.3**；第 16 条 `dsh-task-progress` → **`dsh-deadline-guard`**（GitHub 源码包）；`dsh-ops` 0.5.4 把 8 个 id 收成单行 `dsh-ops`；mnemon 11 个 id；`billion-context` 计 `bili-native`＋`bili-compaction-gate`；`dsh-unlag` 计 `dsh-unlag`＋`hmr` ⇒ 挂载 id **26 → 32**（30 启用／2 停用）；bundles **28 → 27**（官方自带 8 → 7）。§1／§2／§3.2／§4／附录 A／C（清理后重抄 28 条）／D 全同步。同日按作者批准清理 profile 现场：删 13 个失效 id／15 条失效 entry、回收 `compatibility.json`、`billion-context` 对齐 0.1.215。
 - **2026-11-02（第十一轮）原文搬进 `插件配置/`**（作者：一个文件夹方便转发或移动）：`插件配置/` 从此＝可整体转发的单包；原文 12 处相对链接改成同目录形式，本导读与根 README 同步。
 - **2026-11-02（第十轮）更新整理 ＋ 设置快照拆包**：补第 20 条 `dsh-unlag`（桌面端刷新按钮，挂载 id `dsh-unlag`）；第 14 条 `dsh-ops` 改写为 0.4.4 口径（6 个 id 默认启用、3 个默认停用）；附录 C 拆出成 `插件配置/`。
@@ -83,7 +84,7 @@
 - **2026-10-15（第五轮）**：§1.1 增 4 条（`dsh-mnemon`／`dsh-btw`／`dsh-ops`／`dsh-rewind-plugin`），附录 C 按当天磁盘重抄。
 - **2026-10-12（第二～四轮）**：第二／三轮把原文改成「只拿这一个文件就能装完并自验」的自足版 —— 删掉所有写死版本的命令与逐版本登记表，章节重排为 §1 装什么 → §2 前置 → §3 怎么装 → §4 怎么验 → §5 维护，参考材料下沉附录 B；第四轮加附录 C（插件设置快照）。
 - **2026-10-10（双宿主重构）**：基准一度改为普通 profile ＋ 桌面版并列，第三轮起全部取消。
-- **改前快照**：2026-11-16 起的改前件在 `../DR/workspace-dr/02-DSH插件清单/`（`<原名>-<日期>-<事项>.*`，登记于 `../DR/workspace-dr/MANIFEST-2026.md`）；更早各轮在 `../DR/history/`（原 `backfile/`，只读）。逐字节可回退；旧版 §0–§8 全文只在这些快照与 `../log/` 里可查。
+- **改前快照**：2026-11-16 建仓前的改前件在 `../DR/workspace-dr/02-DSH插件清单/`（`<原名>-<日期>-<事项>.*`，登记于 `../DR/workspace-dr/MANIFEST-2026.md`）；更早各轮在 `../DR/history/`（原 `backfile/`，只读）。2026-11-16 建仓之后以 commit 为回退点（`git log`／`git checkout <commit>`），改前件不再复制。逐字节可回退；旧版 §0–§8 全文只在这些快照、commit 历史与 `../log/` 里可查。
 
 ### 3.2 `插件配置/` 目录（装完插件后搬设置用）
 
@@ -211,4 +212,4 @@ $env:UNIVER_RENDER_BROWSER = 'C:\Program Files\Google\Chrome\Application\chrome.
 ## 6. 变更记录
 
 本文件不记流水：所有变更记在 `../log/<年-月>/<月-日>.md`（一天一件、只追加）；写法约定与月度索引见 `../log/README.md`。
-最近一轮：**2026-11-16 按插件现状刷新**（宿主 0.2.2-rc.3；第 16 条换 `dsh-deadline-guard`；挂载 id 26 → 32；bundles 28 → 27；patch 28 条（清理后）、plugins-only 13 条；`reasoningEffort` low → high；备份改到 `DR/workspace-dr/`）。上一轮：2026-11-14 按骨架整理（补 `入口` 字段、压缩抬头与 §2／§3.1 的巨型段落、删掉与「数字口径」矛盾的件数/字节/sha 登记、章节目录改短锚点；未改任何插件事实）。再上：2026-11-02（原文刷新到 20 个插件／26 个挂载 id；设置快照拆到 `插件配置/`，同日原文也搬进去成为可整体转发的单包；全篇改单 profile 口径）。
+最近一轮：**2026-11-16 按插件现状刷新**（宿主 0.2.2-rc.3；第 16 条换 `dsh-deadline-guard`；挂载 id 26 → 32；bundles 28 → 27；patch 28 条（清理后）、plugins-only 13 条；`reasoningEffort` low → high；备份改到 `DR/workspace-dr/`；同日由所有者建 Git 仓，基线提交 `6da95a4`）。上一轮：2026-11-14 按骨架整理（补 `入口` 字段、压缩抬头与 §2／§3.1 的巨型段落、删掉与「数字口径」矛盾的件数/字节/sha 登记、章节目录改短锚点；未改任何插件事实）。再上：2026-11-02（原文刷新到 20 个插件／26 个挂载 id；设置快照拆到 `插件配置/`，同日原文也搬进去成为可整体转发的单包；全篇改单 profile 口径）。
