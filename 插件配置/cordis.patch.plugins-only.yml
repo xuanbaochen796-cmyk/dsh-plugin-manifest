@@ -1,10 +1,10 @@
-# cordis.patch.yml —— 只含「插件相关」的条目（从同目录 cordis.patch.yml 摘出，2026-11-16 本机快照）
+# cordis.patch.yml —— 只含「插件相关」的条目（从同目录 cordis.patch.yml 摘出，2026-12-03 本机快照）
 # 用法：把下面整段（含本注释可删）追加/合并到你 profile 的 cordis.patch.yml 顶层数组；
 #      宿主自带条目（ui-* / llm-* / subagent / speech-to-text / permission / agent-default-model 等）没有放进来。
 #      每条的 id 与说明见同目录 README.md 的「条目归属」表。
-#      本机原另有 13 条已失效行（dsh-ops 旧 id、agency-agents 等），2026-11-16 已从全量快照删除，不在此收录。
+#      2026-12-03 已剔除失效的 mcp-dsh-computer-use-win（插件已卸载，改由 copylee-computer-use 承担）。
 
-# 与插件直接相关的 13 条：
+# 与插件直接相关的 14 条（13 个 id；univer 覆盖两次）：
 - id: better-sidebar
   name: dsh-better-sidebar
   config:
@@ -74,7 +74,7 @@
       maxContextChars: 24000
       maxTokens: 4096
     skills:
-      evolution: true
+      evolution: false
       allowCreate: true
       allowUpdate: true
       autoBacktest: true
@@ -92,38 +92,59 @@
   config:
     default: standard
     selectedDefault: ops-ptc
-- id: web
-  name: "@deepseek-ai/dsh-web"
-  config:
-    searchProvider: ddg
-    fetchProvider: fs-quality-fetch
 - id: dsh-context
   name: dsh-context
   config:
+    defaultPlacement: all
     defaultOverviewRange: 30d
 - id: michengai-btw
   disabled: false
-- id: mcp-dsh-computer-use-win
-  name: dsh-computer-use-win
-  config:
-    progressOverlayEnabled: true
-    progressOverlayMode: source
-    progressOverlayOpacity: 60
-    progressOverlayWidth: 360
-    progressOverlayHeight: 240
-    progressOverlayPosition: custom
-    progressOverlayX: 2189
-    progressOverlayY: 173
-    progressOverlayLocked: true
-    progressLockShortcut: ""
-    progressPreviewToken: 1794655416900
-    mode: full
-    communityNote: link
 - id: mnemon-strategy-auto-capture
   disabled: false
 - id: mnemon-strategy-light-context
   disabled: false
 - id: skills-manager
   disabled: false
+- id: univer
+  disabled: false
 - id: dsh-rewind-plugin
   disabled: false
+- id: web
+  name: "@deepseek-ai/dsh-web"
+  config:
+    fetchProvider: fs-quality-fetch
+    searchProvider: ddg
+- id: copylee-computer-use
+  name: "@copylee/dsh-computer-use"
+  config:
+    accessMode: per-app
+    sessionMode: off
+    defaultSessionEnabled: false
+    overlay: true
+    overlayLabel: DeepSeek Harness
+    hostWindow: pet
+    petStyle: bar
+    cardOpacity: 80
+    typingMode: stream
+    quickSteps: false
+    autoScreenshot: true
+    autoScreenshotDetail: standard
+    settleMs: 400
+    maxLongEdge: 1366
+    maxPixels: 1150000
+    jpegQuality: 70
+    keepScreenshots: 2
+    pauseOnUserInput: true
+    reportUserActions: true
+    userIdleMs: 1500
+    elementFirstClick: true
+    restorePointer: true
+    protectPasswords: true
+    windowChangeGuard: true
+    workMode: collab
+    browserLane: auto
+    agentBrowser: auto
+    handOff: true
+    cdpEnabled: true
+    cdpPort: 0
+    blockedApps: []

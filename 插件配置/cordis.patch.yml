@@ -130,7 +130,7 @@
       maxContextChars: 24000
       maxTokens: 4096
     skills:
-      evolution: true
+      evolution: false
       allowCreate: true
       allowUpdate: true
       autoBacktest: true
@@ -148,11 +148,6 @@
   config:
     default: standard
     selectedDefault: ops-ptc
-- id: web
-  name: "@deepseek-ai/dsh-web"
-  config:
-    searchProvider: ddg
-    fetchProvider: fs-quality-fetch
 - id: pwsh-sandbox
   name: "@deepseek-ai/dsh-pwsh-sandbox"
   config:
@@ -160,6 +155,7 @@
 - id: dsh-context
   name: dsh-context
   config:
+    defaultPlacement: all
     defaultOverviewRange: 30d
 - id: permission
   name: "@deepseek-ai/dsh-permission-presets"
@@ -177,22 +173,6 @@
     defaultPreset: workspace-write
 - id: michengai-btw
   disabled: false
-- id: mcp-dsh-computer-use-win
-  name: dsh-computer-use-win
-  config:
-    progressOverlayEnabled: true
-    progressOverlayMode: source
-    progressOverlayOpacity: 60
-    progressOverlayWidth: 360
-    progressOverlayHeight: 240
-    progressOverlayPosition: custom
-    progressOverlayX: 2189
-    progressOverlayY: 173
-    progressOverlayLocked: true
-    progressLockShortcut: ""
-    progressPreviewToken: 1794655416900
-    mode: full
-    communityNote: link
 - id: web-search-deepseek
   name: "@deepseek-ai/dsh-web-search-deepseek"
   config:
@@ -208,3 +188,145 @@
   disabled: false
 - id: dsh-rewind-plugin
   disabled: false
+- id: web-search-free
+  name: dsh-free-search
+  config:
+    provider: auto
+    sidebarEntry: false
+    slashCommands: true
+    keylessFirst: false
+    disabledEngines: []
+    allowedEngines: []
+    fallbackOrder:
+      - exa
+      - tavily
+      - keenable
+      - firecrawl
+      - parallel
+      - brave
+      - zhipu
+      - perplexity
+      - serpbase
+      - serply
+      - outcrawl
+      - agy
+      - deepseek-tools
+      - deepseek-official
+      - you
+      - baidu
+      - kimi
+      - aliyun
+      - doubao
+      - tinyfish
+      - jina
+      - bing
+      - anysearch
+      - ddg
+      - ddg-lite
+      - searxng
+      - degoog
+      - zhihu_global
+      - zhihu_site
+      - google
+    fallbackOn:
+      - quota
+      - auth
+      - bot-wall
+      - transient
+      - invalid-response
+      - unknown
+    blockedDomains: []
+    cacheTtl: 5
+    multiMaxEngines: 0
+    multiMinSources: 1
+    multiMaxResults: 20
+    keyStorage: credentials
+    uiLang: ""
+    promptLanguage: en
+    promptStatePages: []
+    promptStateIndex: 0
+    promptToolsLang: ""
+    promptConstraintsPages: []
+    promptConstraintsIndex: 0
+    disabledTools: []
+    bingMarket: zh-CN
+    fetchProviderTakeover: true
+    browserFetch: true
+    allowFakeIpCidrs: []
+    fetchPrefer: exa
+    safeSearch: off
+    googleCseId: ""
+    metasoScope: webpage
+    yandexFolderId: ""
+    yandexSearchType: auto
+    yuanbaoMode: 0
+    yuanbaoSite: ""
+    platforms:
+      - github
+      - v2ex
+      - bilibili
+      - reddit
+      - hn
+      - stackoverflow
+      - wikipedia
+      - npm
+      - youtube
+      - vimeo
+      - juejin
+      - douban
+      - qiita
+      - x
+    zhipuSearchEngine: search_std
+    deepseekToolsBaseUrl: ""
+    snippetMaxChars: 600
+    snippetBudgetChars: 0
+    zhPool:
+      - bing
+      - baidu
+      - aliyun
+      - anysearch
+    enPool:
+      - bing
+      - exa
+      - tavily
+    fetchProviderForce: false
+    allowHttp: false
+- id: web
+  name: "@deepseek-ai/dsh-web"
+  config:
+    fetchProvider: fs-quality-fetch
+    searchProvider: ddg
+- id: copylee-computer-use
+  name: "@copylee/dsh-computer-use"
+  config:
+    accessMode: per-app
+    sessionMode: off
+    defaultSessionEnabled: false
+    overlay: true
+    overlayLabel: DeepSeek Harness
+    hostWindow: pet
+    petStyle: bar
+    cardOpacity: 80
+    typingMode: stream
+    quickSteps: false
+    autoScreenshot: true
+    autoScreenshotDetail: standard
+    settleMs: 400
+    maxLongEdge: 1366
+    maxPixels: 1150000
+    jpegQuality: 70
+    keepScreenshots: 2
+    pauseOnUserInput: true
+    reportUserActions: true
+    userIdleMs: 1500
+    elementFirstClick: true
+    restorePointer: true
+    protectPasswords: true
+    windowChangeGuard: true
+    workMode: collab
+    browserLane: auto
+    agentBrowser: auto
+    handOff: true
+    cdpEnabled: true
+    cdpPort: 0
+    blockedApps: []
