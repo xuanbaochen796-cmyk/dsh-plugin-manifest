@@ -5,5 +5,8 @@ __pycache__/
 Thumbs.db
 desktop.ini
 
-# 演示派生物：5.3 MB 二进制，可由 univer演示/脚本/ + svg/ 重建（README §3）；截图与导出件是证据，仍入库
-univer演示/*.univer
+# 个人笔记（未入库）
+/README-For-Me.md
+
+# 说明：/_脚本/ 早已入库，ignore 对已跟踪文件无效；
+# 若不想公开，需另行 git rm --cached -r _脚本。
