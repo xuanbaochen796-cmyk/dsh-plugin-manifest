@@ -2,7 +2,7 @@
 
 > **这份文件是什么**：在一台**新设备**或**新的 DSH 会话**里，照着它就能把本机在用的 **21 个 DSH 插件**装完、装对、验过。**不需要任何其它文档，也不需要历史记忆或对话上下文。**
 > **本文件夹＝一整套自足安装包**（转发／搬机器只要拷这一个文件夹）：① **本文件**＝装什么／怎么装／怎么验；② 同目录的**设置快照**＝patch 覆盖 ＋ 4 个插件自有配置文件，全是文本、**不含任何凭据**，怎么搬看 [README.md](README.md)；③ 上层的 [../README.md](../README.md)＝`02-DSH插件清单` 目录的导读（历史口径、台账，可选看）。
-> **最后一次按现状整理**：**2026-12-03** —— 以本机桌面版 profile（`%USERPROFILE%\.dsh\profiles\desktop`）的实测为唯一依据，宿主 **`0.2.2-rc.5`**；本机**现在只有这一套 profile**（旧的普通 profile `0.2.0-rc.2` 已于 2026-10-29 删除，只剩存档备份）。本轮：清单 **20 → 21 条**（第 16 条由 `dsh-deadline-guard` 换成 **`dsh-boot-suite`**〔开机动画〕，`dsh-deadline-guard` 已卸载；第 19 条 `dsh-computer-use-win` 换成 **`@copylee/dsh-computer-use`**；新增第 21 条 **`dsh-purge-community`**）；挂载 id **32 → 37 个**（`billion-context` 2、`dsh-mnemon` 11、`dsh-unlag` 2、`dsh-purge-community` 5，其余各 1）；`cordis.patch.yml` **29 条顶层 entry／8,032 B／332 行**（＝28 个有效 id〔`univer` 重复覆盖 1 次〕，**无失效行**；失效的 `mcp-dsh-computer-use-win` 已于 2026-12-03 按作者批准删除）。设置快照仍是实体目录 `插件配置\`（本文件就在其中，可整体转发／搬移）。⚠️ **注意 profile 的 `cordis.yml` 现在是空壳**（223 B：只有注释 ＋ `[]`）：生效树由 `package.json` 的 `bundles` ＋ `cordis.patch.yml` 合成，**不要再从 `cordis.yml` 里 grep 挂载 id**，一律用 §4.1 的 `--dump-config` 验证。文里出现的版本号仍只是写作时的参考（见下一条）。
+> **最后一次按现状整理**：**2026-12-03** —— 以本机桌面版 profile（`%USERPROFILE%\.dsh\profiles\desktop`）的实测为唯一依据，宿主 **`0.2.2-rc.5`**；本机**现在只有这一套 profile**（旧的普通 profile `0.2.0-rc.2` 已于 2026-10-29 删除，只剩存档备份）。本轮：清单 **20 → 21 条**（第 16 条由 `dsh-deadline-guard` 换成 **`dsh-boot-suite`**〔开机动画〕，`dsh-deadline-guard` 已卸载；第 19 条 `dsh-computer-use-win` 换成 **`@copylee/dsh-computer-use`**；新增第 21 条 **`dsh-purge-community`**）；挂载 id **32 → 37 个**（`billion-context` 2、`dsh-mnemon` 11、`dsh-unlag` 2、`dsh-purge-community` 5，其余各 1）；`cordis.patch.yml` **29 条顶层 entry／8,032 B／332 行**（＝28 个有效 id〔`univer` 重复覆盖 1 次〕，**无失效行**；失效的 `mcp-dsh-computer-use-win` 已于 2026-12-03 按作者批准删除）。设置快照仍是实体目录 `configs\`（本文件就在其中，可整体转发／搬移；该目录 2026-12-05 由 `插件配置` 更名为 `configs`）。⚠️ **注意 profile 的 `cordis.yml` 现在是空壳**（223 B：只有注释 ＋ `[]`）：生效树由 `package.json` 的 `bundles` ＋ `cordis.patch.yml` 合成，**不要再从 `cordis.yml` 里 grep 挂载 id**，一律用 §4.1 的 `--dump-config` 验证。文里出现的版本号仍只是写作时的参考（见下一条）。
 > **怎么用（四步）**：① 看 **§1** 知道装什么 → ② 按 **§2** 备齐前置、按 **§3** 执行命令 → ③ 按 **§4** 逐项验证 → ④ 想把**设置**也复原，照同目录的 [README.md](README.md) 把 `cordis.patch.yml` 与各插件配置文件拷过去，再**重启宿主**。**§5** 是日后维护；**附录**是「装完一般不用看」的细节与参考材料。
 > **版本策略（本清单的核心约定）**：**不规定任何插件的版本。** 安装命令只写包名，装的时候取**与当时正在运行的 DSH 版本相匹配的最新版本**。本文里出现的任何版本号都只是**写作时的参考**，不是安装条件；要查当时的最新版本，见 [附录 B.1](#b1-版本策略与怎么查当时的最新版本)。
 > **平台**：命令全部是 **Windows + PowerShell** 语法。macOS / Linux 需自行改写，本文不给等价写法。
@@ -405,7 +405,7 @@ dsh plugin --profile <P> revoke-version <包名>@<版本> --dsh-version <当前�
 
 ## 附录 C：设置快照（把「设置」也一起搬到新机器）
 
-> **实体文件就在本文件所在目录**（[`插件配置/`](README.md)，2026-11-02 从本文拆出去）：装完插件（§3）后把那里面的文件拷到对应位置，就能连**插件与界面设置**一起复原。怎么选路线、每个文件放到哪、哪些不要抄，那里写得很细；本节只给摘要与要点。
+> **实体文件就在本文件所在目录**（[`configs/`](README.md)，2026-11-02 从本文拆出去）：装完插件（§3）后把那里面的文件拷到对应位置，就能连**插件与界面设置**一起复原。怎么选路线、每个文件放到哪、哪些不要抄，那里写得很细；本节只给摘要与要点。
 > 快照时点：**2026-12-03**，本机桌面版 profile，宿主 `0.2.2-rc.5`（2026-10-12 首次成节；10-15、10-16、10-21、10-28、11-02、11-16 各重抄一次；**2026-12-03 按当天 `cordis.patch.yml` 原文重抄 ＝ 29 条顶层 entry／8,032 B／332 行**，plugins-only 重生成 **14 条／4,199 B／150 行**；同日删掉 1 条失效 entry `mcp-dsh-computer-use-win`）。
 > ⚠️ **凭据一律不进本工作区**：`%DSH_HOME%\.credentials.yaml`（API key、账户 token、第三方 secret）与任何账号凭据都**不在快照里**，也不要抄进任何文件；新设备上重新登录／重新填。
 > ⚠️ **缺失即忽略**：新宿主里没有对应 entry 时，启动会打 `patch: entry "…" not found`（无害，见 §4.3）——照抄是「有则生效」，不是硬断言。

@@ -1,0 +1,209 @@
+# 插件详解
+
+21 个包、37 个挂载 id。逐条给出：挂载 id（**验收时要比对的字符串**）、用途、上游、以及换机器时容易踩的点。
+
+- 包名清单（纯文本、一行一个）见仓库根 [`插件名单.md`](../插件名单.md)。
+- 机器可读版本见 [`../plugin-manifest/plugins.json`](../plugin-manifest/plugins.json)。
+- 安装与验收步骤见 [`../plugin-manifest/README.md`](../plugin-manifest/README.md)。
+
+## 总览
+
+| # | 包 | 挂载 id | 分类 |
+| --- | --- | --- | --- |
+| 1 | `dsh-whale-widget` | `dsh-whale-widget` | 界面 |
+| 2 | `dshmarket` | `dsh-market` | 管理 |
+| 3 | `dsh-better-sidebar` | `better-sidebar` | 界面 |
+| 4 | `dsh-context` | `dsh-context` | 上下文 |
+| 5 | `dsh-prompt-enhance` | `prompt-enhance` | 工作流 |
+| 6 | `billion-context` | `bili-native`、`bili-compaction-gate` | 上下文 |
+| 7 | `@michengai/dsh-archive-manager` | `ui-workspace-archive-manager` | 会话 |
+| 8 | `dsh-free-search` | `web-search-free` | 搜索 |
+| 9 | `dsh-univer-office` | `univer` | 文档 |
+| 10 | `dsh-status-rotator` | `status-rotator` | 界面 |
+| 11 | `dsh-cost-meter` | `cost-meter` | 成本 |
+| 12 | `dsh-mnemon` | `mnemon-bundle` 等 11 条 | 记忆 |
+| 13 | `@michengai/dsh-btw` | `michengai-btw` | 工作流 |
+| 14 | `dsh-ops` | `dsh-ops` | 工具面 |
+| 15 | `dsh-rewind-plugin` | `dsh-rewind-plugin` | 工作流 |
+| 16 | `dsh-boot-suite` | `dsh-boot-suite` | 界面 |
+| 17 | `@changfenhuang/dsh-genui` | `genui` | 界面 |
+| 18 | `@michengai/dsh-skills-manager` | `skills-manager` | 管理 |
+| 19 | `@copylee/dsh-computer-use` | `copylee-computer-use` | 工具面 |
+| 20 | `dsh-unlag` | `dsh-unlag`、`hmr` | 界面 |
+| 21 | `dsh-purge-community` | `dsh-purge` 等 5 条 | 治理 |
+
+## 逐条
+
+### 1 · `dsh-whale-widget` — 余额小鲸鱼挂件
+
+- 挂载 id：`dsh-whale-widget`
+- 用途：输入框上方的余额挂件（余额、今日用量、峰谷定价、自定义泡泡与音效）
+- 上游：npm；`github.com/MeteorNOX/DeepSeek-Balance-Whale-Widget`
+- 备注：也可用 `github:MeteorNOX/DeepSeek-Balance-Whale-Widget` 安装（走 codeload，不走 registry）；状态文件在 `%DSH_HOME%\.dshw-*.json`，音效与气泡资源在 `whale-audio` / `whale-roles` / `whale-bubble-imgs` 目录
+
+### 2 · `dshmarket` — 插件市场
+
+- 挂载 id：`dsh-market`
+- 用途：插件市场 GUI（浏览／安装／升级）
+- 上游：npm；`github.com/dsh-market/dsh-market`
+- 备注：从市场装的插件是热挂载，会带 `mkt-` 临时 id；带设置页的会先报「设置区尚未注册」，重启宿主即正常
+
+### 3 · `dsh-better-sidebar` — 侧边栏增强
+
+- 挂载 id：`better-sidebar`
+- 用途：侧边栏工具分组、指南顺序、git / 子代理 / 旁问入口
+- 上游：npm；`github.com/omdsh-dev/DSH-better-sidebar`
+
+### 4 · `dsh-context` — 上下文占用面板
+
+- 挂载 id：`dsh-context`
+- 用途：上下文占用可视化 + `/context` 命令
+- 上游：npm；`github.com/bowenliang123/dsh-context`
+
+### 5 · `dsh-prompt-enhance` — 提示词增强
+
+- 挂载 id：`prompt-enhance`
+- 用途：把草稿改写成更完整的提示词；用**当前会话模型**，回退宿主默认模型
+- 上游：npm；`github.com/rongxingda/dsh-prompt-enhance`
+- 备注：`maxOutputTokens` 默认 2048、范围 256–32768；报「重写结果达到输出上限」就调到 8192 并**重启宿主**；仍报同一错说明模型自身上限也在卡，改用 `provider` / `model` 成对覆盖；超时调 `timeoutMs`（默认 60000，上限 600000）
+
+### 6 · `billion-context` — 上下文管理与压缩
+
+- 挂载 id：`bili-native`、`bili-compaction-gate`（**两条**）
+- 用途：接管上下文压缩；**会关闭 DSH 原生自动压缩**（手动 `/compact` 仍在）
+- 上游：npm；`github.com/ranxianglei/billion-context`
+- 备注：第 2 个 id 由包内 `dsh.bundle.patch.yml` 插入，**始终开启、不可单独停用**，否则压缩预设永久 pending；配置文件在 `~\.config\billion-context\billion-context.json`
+
+### 7 · `@michengai/dsh-archive-manager` — 会话归档
+
+- 挂载 id：`ui-workspace-archive-manager`
+- 用途：会话归档管理
+- 上游：npm；`github.com/MichengAI/dsh-archive-manager`
+- 备注：默认 `writeEveryEvents: 200` / `writeIntervalMs: 5000`；数据在 `%DSH_HOME%\storages\session_projcache_archive_manager_v2\`
+
+### 8 · `dsh-free-search` — 免 API key 搜索
+
+- 挂载 id：`web-search-free`
+- 用途：免 API key 的搜索 provider，接管宿主 `web` 节（`searchProvider: ddg`、`fetchProvider: fs-quality-fetch`）
+- 上游：npm；`github.com/DDDMUC/dsh-free-search`
+
+### 9 · `dsh-univer-office` — Office / Univer
+
+- 挂载 id：`univer`
+- 用途：Office / Univer 文档读写、截图、打印 PDF
+- 上游：npm；`github.com/dream-num/dsh-univer-office`
+- 备注：**必须有真 Chrome/Chromium**，否则截图与 PDF 必失败（`Code: 0`）；引擎二进制约 226 MB，建议最后装
+
+### 10 · `dsh-status-rotator` — 状态栏文案轮换
+
+- 挂载 id：`status-rotator`
+- 用途：状态栏文案按词库轮换
+- 上游：npm；`github.com/01Virex/dsh-status-rotator`
+- 备注：**首次装完必须重启宿主一次**；配置在 `%DSH_HOME%\status-rotator\config.json`
+
+### 11 · `dsh-cost-meter` — 成本统计
+
+- 挂载 id：`cost-meter`
+- 用途：成本统计面板与配额条
+- 上游：npm；`github.com/Han-1413141/dsh-cost-meter`
+- 备注：设置写在账本 `%DSH_HOME%\storages\cost-meter\ledger.json` 的 `config` 块里，**别整份覆盖**（里面还有全部用量账目）
+
+### 12 · `dsh-mnemon` — 分层记忆
+
+- 挂载 id（11 条）：`mnemon-bundle`、`mnemon`、`mnemon-source-runtime`、`mnemon-source-documents`、`mnemon-source-memory-spaces`、`mnemon-source-skills`、`mnemon-strategy-default-three-tier`、`mnemon-strategy-general`、`mnemon-strategy-auto-capture`、`mnemon-strategy-light-context`、`mnemon-strategy-scoped`
+- 用途：运行时记忆／项目档案／记忆空间三层
+- 上游：npm；`github.com/omdsh-dev/dsh-mnemon`
+- 备注：`mnemon-strategy-general` 与 `mnemon-strategy-scoped` **默认停用**但仍留在树里（所以 37 个 id 里含这 2 个）；记忆内容属个人数据，换机器不要拷 DB
+
+### 13 · `@michengai/dsh-btw` — 一次性旁问
+
+- 挂载 id：`michengai-btw`
+- 用途：`/btw <问题>` 基于当前上下文作答，独立气泡、**不执行工具**
+- 上游：npm；`github.com/MichengAI/dsh-btw`
+
+### 14 · `dsh-ops` — 高速读写与检索工具面
+
+- 挂载 id：`dsh-ops`（**只 1 条**）
+- 用途：Windows 下的 bash / PowerShell 7 与 Rust 高速读写检索工具面
+- 上游：npm；`github.com/T-Auto/dsh-ops`
+- 备注：只发布 Windows x64；0.5.4 起不再按 mode 拆 id，`presets` / `discovery` / `resultCache` / `panel` / `tui` / `disk` 全是这一条 entry 的 `config` 开关；profile 里残留旧 `dsh-ops-*` 行只会打 `not found`（无害）
+
+### 15 · `dsh-rewind-plugin` — 对话回退
+
+- 挂载 id：`dsh-rewind-plugin`
+- 用途：同窗口对话回退（↶ / `/rewind` / `/undo`）
+- 上游：npm；`github.com/SiriLee/dsh-rewind`
+
+### 16 · `dsh-boot-suite` — 开机动画
+
+- 挂载 id：`dsh-boot-suite`
+- 用途：开机动画与启动模板
+- 上游：npm；`github.com/LeeRolling/dsh-boot-suite`
+- 备注：只在桌面 App 窗口显示
+
+### 17 · `@changfenhuang/dsh-genui` — 生成式 UI
+
+- 挂载 id：`genui`
+- 用途：`dsh-ui` 围栏渲染表格／图表／表单／mermaid／3D
+- 上游：npm；`github.com/omdsh-dev/dsh-genui`
+
+### 18 · `@michengai/dsh-skills-manager` — 技能管理面板
+
+- 挂载 id：`skills-manager`
+- 用途：技能浏览与管理面板
+- 上游：npm；`github.com/MichengAI/dsh-skills-manager`
+
+### 19 · `@copylee/dsh-computer-use` — 电脑操作工具面
+
+- 挂载 id：`copylee-computer-use`
+- 用途：`computer` / `computer_batch` / `windows` / `ui_elements` / `show_user` / `clipboard` 工具
+- 上游：npm；`github.com/copylee711/dsh-computer-use`
+- 备注：Windows x64、需 Electron 宿主；常用配置 `accessMode: per-app`、`sessionMode: off`、`overlay: true`、`workMode: collab`、`protectPasswords: true`
+
+### 20 · `dsh-unlag` — 桌面端刷新
+
+- 挂载 id：`dsh-unlag`、`hmr`
+- 用途：桌面端刷新按钮
+- 上游：npm；`github.com/regrevia/dsh-unlag`
+- 备注：`hmr` 是宿主 entry，由包内 patch 打开 `disabled: false`；只在桌面 App 窗口显示
+
+### 21 · `dsh-purge-community` — 提示词清洗与演练台
+
+- 挂载 id（5 条）：`dsh-purge`、`dsh-purge-redteam`、`dsh-purge-presets`、`dsh-purge-redteam-store`、`dsh-purge-redteam-ui`
+- 用途：提示词／规则清洗与管理、演练台、unrestricted agent 预设
+- 上游：GitHub Release tarball；`github.com/kingcharleslzy-ai/dsh-purge`
+- 备注：**不在 npm**（`dsh-purge` 这个 npm 名只是 `0.0.0-stage` 占位）；装法是 Release tarball 或 `github:kingcharleslzy-ai/dsh-purge`；会把旧红队包的 5 个 id 置 `disabled`；会尝试改宿主文件，**宿主升级后要重跑安装**
+
+## 不要装：这 7 个官方包别用 `dsh plugin add`
+
+名单（全部带 scope，缺 scope 的名字在 npm 上不存在）：
+
+`@deepseek-ai/dsh-base`、`@deepseek-ai/dsh-web-app`、`@deepseek-ai/dsh-experimental-voice-input-bundle`、`@deepseek-ai/dsh-experimental-session-titles-bundle`、`@deepseek-ai/dsh-experimental-terminal-bundle`、`@deepseek-ai/dsh-experimental-cot-translation-bundle`、`@deepseek-ai/dsh-experimental-session-search`
+
+这三条理由都实测过（2026-12-05 查宿主 `0.2.2-rc.5` 与 npm）：
+
+1. **npm 的 `latest` 标签是上一代，`next` 才是本代。** `@deepseek-ai/dsh-base` 与 `dsh-web-app` 的 `dist-tags.latest` 停在 `0.0.1-rc.1`（2026-08-10 发布），`dsh-experimental-terminal-bundle` 停在 `0.2.1-alpha.2`；与本机宿主同代的是 `next` 标签上的 `0.2.2-rc.5`。而本仓规则是「只写包名、不写版本」，npm 解析的正是那个过期的 `latest`——装进去就是两代前的核心包顶在 profile 上。
+2. **前三个在插件管理器里是隐藏项。** `@deepseek-ai/dsh-base`、`dsh-web-app`、`dsh-experimental-terminal-bundle` 属宿主的 `HIDDEN_BUNDLES`：管理页面不给入口，装上之后也不能从界面停用或卸载，只能手改 `cordis.yml` 收拾。
+3. **后四个本来就该从管理器装。** `voice-input`、`session-titles`、`cot-translation`、`session-search` 在宿主的 `EXTENSION_BUNDLES`／`MORE_BUNDLES` 里（并带 Experimental 标记）：要就打开插件管理器 → 更多 → 勾选，版本由宿主自己对齐，绕开命令行那个 `latest` 陷阱，装完重启。
+
+一句话：这 7 个不是「不能要」，是「不能用 `dsh plugin add` 要」。
+
+## 已淘汰
+
+`dsh-ppt`、`dsh-office-tools`、`@zhtx2026/dsh-pdf`、`@vectorize-io/hindsight-coding-agents`。
+
+淘汰不是「坏了」——2026-12-05 查，四个都还在 npm 正常发布且无一 `deprecated`：`dsh-ppt` 1.1.5（12-03）、`dsh-office-tools` 1.0.9（11-30）、`@zhtx2026/dsh-pdf` 0.1.1（仅此一版）、hindsight 0.9.1（12-01）。淘汰的是「多余」：前三个在**编辑既有 Office 文件**上都不如第 9 条 `dsh-univer-office`；`@vectorize-io/hindsight-coding-agents` 是长期记忆类，与第 12 条 `dsh-mnemon` 能力重叠。而且每个都会白占一次请求的工具 schema——装四个用不上一个，每次对话都在付费。
+
+当时的试装判定原文见 [`configs/DSH-插件安装清单.md`](../configs/DSH-插件安装清单.md) 附录 B.4。将来若 `dsh-univer-office` 停止维护，这四条候选要重新试一遍，结论不是永久有效。
+
+## 版本策略
+
+**不锁版本**：安装命令只写包名不写版本，让 `dsh plugin add` 按当前宿主解析到最新发布版；本文出现的版本号都是写作基线，不是安装条件。
+
+三个必须知道的例外：
+
+- **官方 `@deepseek-ai/*` 包例外**：它们的 `latest` 标签可能滞后一整代（见上一节），正确版本在 `next` 上，所以这一族不进命令行安装流程。
+- **不在 npm 的包**：`dsh-purge-community` 走 GitHub Release 的 tarball 或 `github:kingcharleslzy-ai/dsh-purge`，没有 registry 版本可解析。
+- **升级宿主之后要重验**：跑 [`plugin-manifest/verify.ps1`](../plugin-manifest/verify.ps1)，出现 `incompatible with` 就是版本失配；按报错里的包名单个补 `dsh plugin add <name>@<version>` 钉住，别整批降级。
+
+反过来，`dsh plugin add` 成功不等于挂上了——宿主对不兼容的 patch 有静默拒挂的门禁，认挂载 id、不认退出码（`verify.ps1` 就是这么判的）。

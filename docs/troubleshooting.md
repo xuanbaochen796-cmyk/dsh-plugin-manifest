@@ -1,0 +1,60 @@
+# 故障排查
+
+先记住一句话：**装得上 ≠ 挂得上**。新版宿主有兼容门禁，`add` 成功也可能在启动时被静默拒挂。判断挂没挂，永远以 `--dump-config` 里的整行 `- id: <id>` 为准，不看 add 的返回码。
+
+## 常见现象
+
+| 现象 | 原因 | 处置 |
+| --- | --- | --- |
+| `add` 成功，但工具／面板不出现 | 被门禁拦下，或客户端插件未热挂载 | 先重启宿主，再跑 `plugin-manifest/verify.ps1` 核对 id；仍不行说明被门禁拒绝（换更旧版本，或见「强制豁免」） |
+| `incompatible with <宿主版本>` | 包声明不支持当前宿主 | 多数情况换更旧版本即可；确要强上见「强制豁免」 |
+| 启动告警 `patch: entry "…" not found` | 插件补丁想改的官方组件该宿主没有，补丁被忽略 | 已知无害，不影响挂载；判挂没挂仍以 `- id:` 为准 |
+| 设置区报「…设置区尚未注册」 | 市场热挂载的临时 id | 重启宿主 |
+| `univer_screenshot` / `univer_print_pdf` 报 `Code: 0` | 缺真 Chrome/Chromium | 见下节 |
+| `EPERM … rename pnpm-lock.yaml.<数字>` | 宿主占用锁文件 | 原样重跑那一条命令 |
+| `[WARN] Issues with peer dependencies found` | pnpm 的 peer 提示 | 可忽略 |
+| `ERR_PNPM_GIT_DEP_PREPARE_NOT_ALLOWED` | 装了 git 依赖但未允许构建 | 按报错给出的**精确 resolution** 写进 `<P>\pnpm-workspace.yaml` 的 `allowBuilds`（裸包名或 `*` 无效） |
+| 桌面版 `--profile` 报 `managed exclusively by the Electron application` | 参数位置不对 | `--profile` 要写在子命令**之后** |
+| `verify.ps1` 报某 id 计到 0 行 | 真没挂，或 id 拼错 | 打开 dump 搜 `- id:`，逐字比对 `plugins.json` 的 `mountIds` |
+
+## 第 9 条：真 Chrome 前置
+
+症状：`UNIVER_RENDER_RENDER_FAILED: Failed to launch the browser process: Code: 0`。插件只在自己固定的缓存目录找浏览器，目录为空时回退 Edge，而 Edge 在无头上下文里以 0 退出。
+
+```powershell
+# A. 让插件下载它期望的 Chrome 到自己的缓存目录（走国内镜像）
+$env:PUPPETEER_DOWNLOAD_BASE_URL = 'https://cdn.npmmirror.com/binaries/chrome-for-testing'
+npx @puppeteer/browsers install chrome@<报错里给出的 buildId> --path "$env:USERPROFILE\.cache\univer-cli-sdk\browsers"
+
+# B. 机器上已有 Chrome/Chromium：直接指过去
+$env:UNIVER_RENDER_BROWSER = 'C:\Program Files\Google\Chrome\Application\chrome.exe'
+```
+
+装完应有 `%USERPROFILE%\.cache\univer-cli-sdk\browsers\chrome\win64-<buildId>\chrome-win64\chrome.exe`；不用改 DSH 配置、不用重启。
+
+## 强制豁免（确要装被门禁拦下的版本）
+
+```powershell
+& $DshCli plugin --profile <P> allow-version <包名>@<版本> --dsh-version <当前宿主版本> --accept-risk
+& $DshCli plugin --profile <P> version-exemptions                                       # 查看已有豁免
+& $DshCli plugin --profile <P> revoke-version <包名>@<版本> --dsh-version <当前宿主版本>   # 撤销
+```
+
+豁免是**逐精确版本**的（包版本 × 宿主版本）。客户端 API 是否真兼容未知，出现白屏等异常就撤销。
+
+## 换宿主版本之后要重做的四件事
+
+1. 重跑 `verify.ps1`（门禁判定会变）。
+2. 逐个确认设置页还在：`prompt-enhance`、「状态文案」、免费搜索 provider、`cost-meter`、`dsh-univer-office`。
+3. 重确认 Chrome 仍可用，必要时重设 `UNIVER_RENDER_BROWSER`。
+4. 重确认状态文案面板与插件市场入口可用（这两条最依赖宿主客户端 API）。
+
+## 卸载后的残留
+
+卸载只动 `package.json` / `pnpm-lock.yaml` / `node_modules`，**不会**清插件自己的数据目录，例如：
+
+- `%DSH_HOME%\storages\<插件>\`
+- `%DSH_HOME%\status-rotator\config.json`
+- `%DSH_HOME%\.dshw-*.json` 与 `whale-audio` / `whale-roles` / `whale-bubble-imgs` 目录
+
+不再用就手工删，删前用 `(Get-Item <路径>).FullName` 对一下路径。

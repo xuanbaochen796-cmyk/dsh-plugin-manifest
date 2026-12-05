@@ -1,0 +1,290 @@
+{
+  "schemaVersion": 1,
+  "title": "DSH Plugin Manifest",
+  "generatedAt": "2026-12-05",
+  "baseline": {
+    "dshVersion": "0.2.2-rc.5",
+    "host": "Windows 11 22631",
+    "shell": "PowerShell 7.7.0",
+    "profile": "desktop",
+    "measuredAt": "2026-12-03"
+  },
+  "counts": {
+    "packages": 21,
+    "mountIds": 37,
+    "enabled": 35,
+    "disabled": 2
+  },
+  "versionPolicy": "安装命令只写包名，不写版本；装时取与当前宿主匹配的最新发布版。",
+  "packages": [
+    {
+      "i": 1,
+      "name": "dsh-whale-widget",
+      "ids": [
+        "dsh-whale-widget"
+      ],
+      "purpose": "余额小鲸鱼挂件（余额／今日用量／峰谷定价／泡泡音效）",
+      "source": "npm; github.com/MeteorNOX/DeepSeek-Balance-Whale-Widget",
+      "note": "也可用 github:MeteorNOX/DeepSeek-Balance-Whale-Widget，该方式走 codeload.github.com、不走 registry"
+    },
+    {
+      "i": 2,
+      "name": "dshmarket",
+      "ids": [
+        "dsh-market"
+      ],
+      "purpose": "插件市场 GUI",
+      "source": "npm; github.com/dsh-market/dsh-market"
+    },
+    {
+      "i": 3,
+      "name": "dsh-better-sidebar",
+      "ids": [
+        "better-sidebar"
+      ],
+      "purpose": "侧边栏增强",
+      "source": "npm; github.com/omdsh-dev/DSH-better-sidebar"
+    },
+    {
+      "i": 4,
+      "name": "dsh-context",
+      "ids": [
+        "dsh-context"
+      ],
+      "purpose": "上下文占用面板 + /context",
+      "source": "npm; github.com/bowenliang123/dsh-context"
+    },
+    {
+      "i": 5,
+      "name": "dsh-prompt-enhance",
+      "ids": [
+        "prompt-enhance"
+      ],
+      "purpose": "提示词增强",
+      "source": "npm; github.com/rongxingda/dsh-prompt-enhance"
+    },
+    {
+      "i": 6,
+      "name": "billion-context",
+      "ids": [
+        "bili-native",
+        "bili-compaction-gate"
+      ],
+      "purpose": "上下文管理与压缩（会关闭 DSH 原生自动压缩）",
+      "source": "npm; github.com/ranxianglei/billion-context",
+      "note": "第 2 个 id 由包内 dsh.bundle.patch.yml 插入，始终开启"
+    },
+    {
+      "i": 7,
+      "name": "@michengai/dsh-archive-manager",
+      "ids": [
+        "ui-workspace-archive-manager"
+      ],
+      "purpose": "会话归档",
+      "source": "npm; github.com/MichengAI/dsh-archive-manager"
+    },
+    {
+      "i": 8,
+      "name": "dsh-free-search",
+      "ids": [
+        "web-search-free"
+      ],
+      "purpose": "免 API key 搜索 provider（接管宿主 web 节）",
+      "source": "npm; github.com/DDDMUC/dsh-free-search"
+    },
+    {
+      "i": 9,
+      "name": "dsh-univer-office",
+      "ids": [
+        "univer"
+      ],
+      "purpose": "Office/Univer 读写、截图、打印 PDF",
+      "source": "npm; github.com/dream-num/dsh-univer-office",
+      "note": "必须有真 Chrome/Chromium，否则截图与 PDF 必失败；约 226 MB"
+    },
+    {
+      "i": 10,
+      "name": "dsh-status-rotator",
+      "ids": [
+        "status-rotator"
+      ],
+      "purpose": "状态栏文案轮换",
+      "source": "npm; github.com/01Virex/dsh-status-rotator",
+      "note": "首次装完必须重启宿主一次"
+    },
+    {
+      "i": 11,
+      "name": "dsh-cost-meter",
+      "ids": [
+        "cost-meter"
+      ],
+      "purpose": "成本统计面板与配额条",
+      "source": "npm; github.com/Han-1413141/dsh-cost-meter"
+    },
+    {
+      "i": 12,
+      "name": "dsh-mnemon",
+      "ids": [
+        "mnemon-bundle",
+        "mnemon",
+        "mnemon-source-runtime",
+        "mnemon-source-documents",
+        "mnemon-source-memory-spaces",
+        "mnemon-source-skills",
+        "mnemon-strategy-default-three-tier",
+        "mnemon-strategy-general",
+        "mnemon-strategy-auto-capture",
+        "mnemon-strategy-light-context",
+        "mnemon-strategy-scoped"
+      ],
+      "purpose": "分层记忆（运行时记忆／项目档案／记忆空间）",
+      "source": "npm; github.com/omdsh-dev/dsh-mnemon",
+      "note": "共 11 个 id，其中 mnemon-strategy-general 与 mnemon-strategy-scoped 默认停用但仍留在树里"
+    },
+    {
+      "i": 13,
+      "name": "@michengai/dsh-btw",
+      "ids": [
+        "michengai-btw"
+      ],
+      "purpose": "一次性只读旁问 /btw",
+      "source": "npm; github.com/MichengAI/dsh-btw"
+    },
+    {
+      "i": 14,
+      "name": "dsh-ops",
+      "ids": [
+        "dsh-ops"
+      ],
+      "purpose": "Windows bash/PowerShell 7 + Rust 高速读写检索工具面",
+      "source": "npm; github.com/T-Auto/dsh-ops",
+      "note": "只发布 Windows x64；0.5.4 起只挂 1 个 id"
+    },
+    {
+      "i": 15,
+      "name": "dsh-rewind-plugin",
+      "ids": [
+        "dsh-rewind-plugin"
+      ],
+      "purpose": "同窗口对话回退（↶ /rewind /undo）",
+      "source": "npm; github.com/SiriLee/dsh-rewind"
+    },
+    {
+      "i": 16,
+      "name": "dsh-boot-suite",
+      "ids": [
+        "dsh-boot-suite"
+      ],
+      "purpose": "开机动画与启动模板",
+      "source": "npm; github.com/LeeRolling/dsh-boot-suite",
+      "note": "只在桌面 App 窗口显示"
+    },
+    {
+      "i": 17,
+      "name": "@changfenhuang/dsh-genui",
+      "ids": [
+        "genui"
+      ],
+      "purpose": "生成式 UI（dsh-ui 围栏渲染表格／图表／表单／mermaid／3D）",
+      "source": "npm; github.com/omdsh-dev/dsh-genui"
+    },
+    {
+      "i": 18,
+      "name": "@michengai/dsh-skills-manager",
+      "ids": [
+        "skills-manager"
+      ],
+      "purpose": "技能管理面板",
+      "source": "npm; github.com/MichengAI/dsh-skills-manager"
+    },
+    {
+      "i": 19,
+      "name": "@copylee/dsh-computer-use",
+      "ids": [
+        "copylee-computer-use"
+      ],
+      "purpose": "电脑操作工具面（computer／computer_batch／windows／ui_elements／show_user／clipboard）",
+      "source": "npm; github.com/copylee711/dsh-computer-use",
+      "note": "Windows x64，需 Electron 宿主"
+    },
+    {
+      "i": 20,
+      "name": "dsh-unlag",
+      "ids": [
+        "dsh-unlag",
+        "hmr"
+      ],
+      "purpose": "桌面端刷新按钮",
+      "source": "npm; github.com/regrevia/dsh-unlag",
+      "note": "hmr 是宿主 entry，由包内 patch 打开 disabled:false；只在桌面 App 窗口显示"
+    },
+    {
+      "i": 21,
+      "name": "dsh-purge-community",
+      "ids": [
+        "dsh-purge",
+        "dsh-purge-redteam",
+        "dsh-purge-presets",
+        "dsh-purge-redteam-store",
+        "dsh-purge-redteam-ui"
+      ],
+      "purpose": "提示词／规则清洗与管理、演练台、unrestricted agent 预设",
+      "source": "GitHub Release tarball; github.com/kingcharleslzy-ai/dsh-purge",
+      "note": "不在 npm（dsh-purge 该名只是 0.0.0-stage 占位）：装法是 GitHub Release tarball 或 github:kingcharleslzy-ai/dsh-purge；会把旧红队包 5 个 id 置 disabled；会尝试改宿主文件，宿主升级后要重跑安装"
+    }
+  ],
+  "mountIds": [
+    "dsh-whale-widget",
+    "dsh-market",
+    "better-sidebar",
+    "dsh-context",
+    "prompt-enhance",
+    "bili-native",
+    "bili-compaction-gate",
+    "ui-workspace-archive-manager",
+    "web-search-free",
+    "univer",
+    "status-rotator",
+    "cost-meter",
+    "genui",
+    "skills-manager",
+    "michengai-btw",
+    "dsh-ops",
+    "dsh-rewind-plugin",
+    "dsh-boot-suite",
+    "copylee-computer-use",
+    "dsh-unlag",
+    "hmr",
+    "dsh-purge",
+    "dsh-purge-redteam",
+    "dsh-purge-presets",
+    "dsh-purge-redteam-store",
+    "dsh-purge-redteam-ui",
+    "mnemon-bundle",
+    "mnemon",
+    "mnemon-source-runtime",
+    "mnemon-source-documents",
+    "mnemon-source-memory-spaces",
+    "mnemon-source-skills",
+    "mnemon-strategy-default-three-tier",
+    "mnemon-strategy-general",
+    "mnemon-strategy-auto-capture",
+    "mnemon-strategy-light-context",
+    "mnemon-strategy-scoped"
+  ],
+  "bundledNotToAdd": [
+    "@deepseek-ai/dsh-base",
+    "@deepseek-ai/dsh-web-app",
+    "@deepseek-ai/dsh-experimental-voice-input-bundle",
+    "@deepseek-ai/dsh-experimental-session-titles-bundle",
+    "@deepseek-ai/dsh-experimental-terminal-bundle",
+    "@deepseek-ai/dsh-experimental-cot-translation-bundle",
+    "@deepseek-ai/dsh-experimental-session-search"
+  ],
+  "retired": [
+    "dsh-ppt",
+    "dsh-office-tools",
+    "@zhtx2026/dsh-pdf",
+    "@vectorize-io/hindsight-coding-agents"
+  ]
+}
