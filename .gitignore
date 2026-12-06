@@ -10,3 +10,7 @@ desktop.ini
 
 # 本机自用脚本（2026-12-05 出库，不上传）
 /_脚本/
+
+# toolchain/offline - downloaded installers stay on the machine
+/toolchain/offline/*
+!/toolchain/offline/README.md
