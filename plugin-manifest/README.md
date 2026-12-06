@@ -11,7 +11,7 @@
 | --- | --- | --- |
 | `plugins.json` | 事实层 | 20 个包 → 挂载 id → 用途 → 上游；附 32 个挂载 id 平铺清单、1 个可选件（`optional[]`）、7 个宿主自带 bundle（不要装）、4 个已淘汰插件 |
 | `install.ps1` | 执行层 | 逐条 `dsh plugin add`，**只写包名不锁版本**；装前做回退点；单条失败不中断 |
-| `verify.ps1` | 验证层 | 读 `plugins.json`，用 `--dump-config` 对 32 个挂载 id 逐个**精确计数**（`-IncludeOptional` 时连可选件一起核）；桌面版用孪生 profile 绕开 `--dump-config` 独占 |
+| `verify.ps1` | 验证层 | 读 `plugins.json`，用 `--dump-config` 对 32 个挂载 id 逐个**精确计数**（`-IncludeOptional` 时连可选件一起核）；桌面版用孪生 profile 绕开 `--dump-config` 独占；`-BootProbe` 额外真启动一次核 `did not activate` |
 
 ## 安装
 
@@ -56,11 +56,15 @@ pwsh -NoProfile -File .\verify.ps1 -Profile desktop -TwinProfile `
 pwsh -NoProfile -File .\verify.ps1 -Profile <P>
 ```
 
-**三条同时为真才算通过**（脚本末尾打印 `RESULT: OK`）：
+**三条同时为真才算通过**（脚本末尾打印 `RESULT: OK`；加 `-BootProbe` 时多一条）：
 
 1. `plugins.json` 的 32 个 `mountIds` 在 dump 里**各恰好 1 行**（`-IncludeOptional` 时再加上可选件的 5 条）；
 2. `dsh plugin list` 全程没有 `incompatible with`；
 3. `packages listed : 20`（`-IncludeOptional` 时 21）。
+
+`-BootProbe` 追加第 4 条：真启动一次 profile（`--host 127.0.0.1 --port 0 --no-open`），启动报告里 `did not activate` 计数为 0，超时由 `-BootTimeout`（默认 120 秒）控制。
+
+为什么需要它：`--dump-config` 只合成树、从不 `import` 插件，所以「id 在、依赖解析却崩了」的条目它看不出（实例：`dsh-better-sidebar` 在 0.2.3-alpha.4 上 import `@deepseek-ai/dsh-session/surface` 失败，dump 里仍是一行健康的 id）。探针会杀掉它自己起的进程，但会真的写一次插件数据目录。
 
 两条设计约束：
 

@@ -152,11 +152,12 @@ pwsh -NoProfile -File .\verify.ps1 -Profile desktop -TwinProfile `
 
 ## 验收标准
 
-`verify.ps1` 只在三条同时成立时打印 `RESULT: OK`：
+`verify.ps1` 只在三条同时成立时打印 `RESULT: OK`（加 `-BootProbe` 则第四条也要成立）：
 
 - 32 个挂载 id 在 `--dump-config` 里**各恰好 1 行**（`-IncludeOptional` 时再加可选件的 5 条）；
 - `dsh plugin list` 全程无 `incompatible with`；
-- `packages listed : 20`（`-IncludeOptional` 时 21）。
+- `packages listed : 20`（`-IncludeOptional` 时 21）；
+- 加 `-BootProbe` 时：真启动一次 profile，启动报告里 `did not activate` 为 0。
 
 手动核对时**别用宽匹配**：`id: univer` 会把 `univer-viewer` 也算进去；整份 dump 的行数随宿主浮动，只认 id。
 
@@ -171,6 +172,8 @@ pwsh -NoProfile -File .\verify.ps1 -Profile desktop -TwinProfile `
 | [`docs/plugin-configs.md`](docs/plugin-configs.md) | 各插件的配置位置与前置细节、门禁／热挂载／选型理由 |
 | [`docs/plugins.md`](docs/plugins.md) | 20 个插件逐条 + 可选件：挂载 id、用途、上游、踩坑点 |
 | [`docs/troubleshooting.md`](docs/troubleshooting.md) | 常见现象 → 原因 → 处置，含强制豁免与换宿主版本清单 |
+| [`docs/compat-0.2.3-alpha.4.md`](docs/compat-0.2.3-alpha.4.md) | 0.2.3-alpha.4 实测：dsh-ops 门禁豁免、better-sidebar 失败、首屏授权动画（历史快照） |
+| [`docs/compat.md`](docs/compat.md) | 版本兼容性审查：20 包 × 两代宿主的矩阵、engines／exports 两道门、升级 checklist（2026-12-06 两次实测带日期） |
 
 ## 基线
 
@@ -247,6 +250,8 @@ pwsh -NoProfile -File .\plugin-manifest\install.ps1 -Profile desktop -DshCli <ds
 pwsh -NoProfile -File .\plugin-manifest\verify.ps1 -Profile desktop -TwinProfile -DshCli <dsh.cmd>
 # 验收（含可选件）
 pwsh -NoProfile -File .\plugin-manifest\verify.ps1 -Profile desktop -TwinProfile -DshCli <dsh.cmd> -IncludeOptional
+# 验收＋真启动（额外核 did not activate，慢 20-40 秒）
+pwsh -NoProfile -File .\plugin-manifest\verify.ps1 -Profile desktop -TwinProfile -DshCli <dsh.cmd> -BootProbe
 # 可选件安装（无 -IAcceptRisk 只打印风险并 exit 2）
 pwsh -NoProfile -File .\optional\purge\install.ps1 -Profile desktop -IAcceptRisk
 ```
@@ -270,6 +275,7 @@ pwsh -NoProfile -File .\optional\purge\install.ps1 -Profile desktop -IAcceptRisk
 | `RESULT: FAIL` 且某 id 计数 >1 | id 被多包重复声明或 dump 里有重复 entry | 查 `pages` 与 profile `cordis.patch.yml` 重复条目 |
 | `incompatible with` 非 0 | 版本与宿主不匹配 | 按 `docs/troubleshooting.md` 的换版本清单处理，别硬改 JSON |
 | `packages listed : 19`（少 1） | 装漏或被别的 `add` 重算掉 | 重跑 `install.ps1`，它幂等 |
+| `activation : 1`（`-BootProbe`） | 某个 entry 挂上了但 import 崩了（依赖导出被宿主收窄） | 看探针打印的 `failed to import` 原文；降级／升级该插件，或临时 `dsh plugin remove <包>` |
 | `install.ps1` exit 1 | 至少一个包安装失败 | 看末尾 summary 的 tag，单独重装该包 |
 | `optional/purge/install.ps1` exit 2 | 没给 `-IAcceptRisk` | 这是设计行为：先读 `optional/purge/README.md` 再决定 |
 | `check-toolchain.ps1` RESULT: FAIL | 缺 pwsh 7／Python／pypdf | 跑 `setup-toolchain.ps1`（或离线包）后重查，**新开终端**再看 PATH |

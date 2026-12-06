@@ -14,3 +14,6 @@ desktop.ini
 # toolchain/offline - downloaded installers stay on the machine
 /toolchain/offline/*
 !/toolchain/offline/README.md
+
+# verify.ps1 -DumpPath 默认产物（本机运行时生成）
+/dump-config-after.yml

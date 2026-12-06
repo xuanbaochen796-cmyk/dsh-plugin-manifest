@@ -53,6 +53,7 @@
 - 挂载 id：`better-sidebar`
 - 用途：侧边栏工具分组、指南顺序、git / 子代理 / 旁问入口
 - 上游：npm；`github.com/omdsh-dev/DSH-better-sidebar`
+- 兼容性：0.2.3-alpha.4 起宿主移除了 `@deepseek-ai/dsh-session` 的 `./surface` 导出，本插件 import 失败（`0.33.0`／`0.34.0-alpha.3` 均如此），详见 [`troubleshooting.md`](troubleshooting.md) 与 [`compat-0.2.3-alpha.4.md`](compat-0.2.3-alpha.4.md)
 
 ### 4 · `dsh-context` — 上下文占用面板
 

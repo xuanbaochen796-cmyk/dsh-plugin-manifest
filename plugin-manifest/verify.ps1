@@ -7,7 +7,9 @@ param(
   [string]$DumpPath = 'dump-config-after.yml',
   [string]$Manifest = '',
   [switch]$TwinProfile,
-  [switch]$IncludeOptional
+  [switch]$IncludeOptional,
+  [switch]$BootProbe,
+  [int]$BootTimeout = 120
 )
 
 $ErrorActionPreference = 'Stop'
@@ -90,12 +92,56 @@ foreach ($id in $ids) {
   if ($n -ne 1) { $bad += ('{0}={1}' -f $id, $n) }
 }
 
+# --- 3b. optional boot probe: entries that mount but fail to import -----------
+# dump-config only composes the tree; it never imports a plugin, so a package
+# whose entry crashes on import still shows up as a healthy id. Boot the profile
+# headless, watch the activation report, then kill it.
+$activation = -1
+if ($BootProbe) {
+  $stamp = [guid]::NewGuid().ToString('N')
+  $bootOut = Join-Path $env:TEMP "dsh-boot-$stamp.out.log"
+  $bootErr = Join-Path $env:TEMP "dsh-boot-$stamp.err.log"
+  $wrapper = Join-Path $env:TEMP "dsh-boot-$stamp.cmd"
+  $bootLine = '@"' + $dsh + '" --profile ' + $Profile + ' --host 127.0.0.1 --port 0 --no-open'
+  Set-Content -LiteralPath $wrapper -Value $bootLine -Encoding ASCII
+  Write-Host ''
+  Write-Host 'boot probe: loading the profile headless (checks runtime imports) ...'
+  $proc = Start-Process -FilePath $env:ComSpec -ArgumentList @('/c', $wrapper) -RedirectStandardOutput $bootOut -RedirectStandardError $bootErr -PassThru -WindowStyle Hidden
+  $deadline = (Get-Date).AddSeconds($BootTimeout)
+  $state = 'timeout'
+  while ((Get-Date) -lt $deadline) {
+    Start-Sleep -Milliseconds 400
+    if ($proc.HasExited) { $state = 'exited'; break }
+    foreach ($f in @($bootOut, $bootErr)) {
+      if ((Test-Path -LiteralPath $f) -and (Select-String -LiteralPath $f -Pattern 'dsh web: http' -Quiet -ErrorAction SilentlyContinue)) { $state = 'ready'; break }
+    }
+    if ($state -eq 'ready') { break }
+  }
+  Start-Sleep -Seconds 3
+  if (-not $proc.HasExited) { & taskkill /PID $proc.Id /T /F 2>$null | Out-Null }
+  $bootText = ''
+  foreach ($f in @($bootOut, $bootErr)) {
+    if (Test-Path -LiteralPath $f) { $bootText += (Get-Content -LiteralPath $f -Raw -ErrorAction SilentlyContinue) + "`n" }
+  }
+  $activation = ([regex]::Matches($bootText, 'did not activate')).Count
+  $importFail = ([regex]::Matches($bootText, 'failed to import')).Count
+  Write-Host ('boot probe      : {0}' -f $state)
+  if ($importFail -gt 0) {
+    foreach ($line in ($bootText -split "`r?`n" | Where-Object { $_ -match 'failed to import' } | Select-Object -First 3)) { Write-Warning $line.Trim() }
+  }
+  foreach ($f in @($bootOut, $bootErr, $wrapper)) { Remove-Item -LiteralPath $f -Force -ErrorAction SilentlyContinue }
+}
+
 # --- 4. verdict --------------------------------------------------------------
 Write-Host ''
 Write-Host ('packages listed : {0}  (expected {1})' -f $pkgCount, $expectPkgs)
 Write-Host ('incompatible    : {0}  (expected 0)' -f $incompat)
 Write-Host ('ids off-spec    : {0}  (expected 0)' -f $bad.Count)
 $ok = ($bad.Count -eq 0 -and $incompat -eq 0 -and $pkgCount -eq $expectPkgs)
+if ($BootProbe) {
+  Write-Host ('activation      : {0}  (expected 0)' -f $activation)
+  $ok = ($ok -and $activation -eq 0)
+}
 if ($ok) {
   Write-Host 'RESULT: OK'
   exit 0

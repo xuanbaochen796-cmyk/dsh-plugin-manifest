@@ -58,3 +58,21 @@ $env:UNIVER_RENDER_BROWSER = 'C:\Program Files\Google\Chrome\Application\chrome.
 - `%DSH_HOME%\.dshw-*.json` 与 `whale-audio` / `whale-roles` / `whale-bubble-imgs` 目录
 
 不再用就手工删，删前用 `(Get-Item <路径>).FullName` 对一下路径。
+
+## 0.2.3-alpha.4 起 better-sidebar 加载失败
+
+现象：宿主启动日志出现
+
+```
+dsh: warning: 1 entry did not activate
+better-sidebar (dsh-better-sidebar): failed to import: Error [ERR_PACKAGE_PATH_NOT_EXPORTED]:
+Package subpath './surface' is not defined by "exports" in ...\@deepseek-ai\dsh-session\package.json
+```
+
+原因：0.2.3-alpha.4 把 `@deepseek-ai/dsh-session` 的导出收窄成 `"."`、`"./types"`、`"./src/*"`、`"./package.json"`，`./surface` 连文件都不存在了；而 `dsh-better-sidebar` 的 `lib/index.js` 仍然 `import { foldSurface, isSurfaceEligibleType } from "@deepseek-ai/dsh-session/surface"`。
+
+已试：`0.33.0`（engine `<0.3.0`）与 `0.34.0-alpha.3`（engine `>=0.2.3-alpha.3`）都是同一条 import，均失败，说明是上游未适配，不是装漏。
+
+处置：等上游出新版；暂时 `dsh plugin --profile <P> remove dsh-better-sidebar`，或留着不管（其余 entry 正常，`verify.ps1 -BootProbe` 会如实报 `activation : 1`）。
+
+整轮 0.2.3-alpha.4 的实测细节（含 `dsh-ops` 门禁豁免、首屏授权动画、备份目录位置）见 [`compat-0.2.3-alpha.4.md`](compat-0.2.3-alpha.4.md)。
