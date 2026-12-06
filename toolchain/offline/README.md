@@ -6,7 +6,7 @@
 
 | 文件名 | 来源 | 大约 |
 | --- | --- | --- |
-| `PowerShell-7.7.0-win-x64.msi` | `github.com/PowerShell/PowerShell/releases/download/v7.7.0/` | 110 MB |
+| `PowerShell-7.6.10-win-x64.msi` | `github.com/PowerShell/PowerShell/releases/download/v7.6.10/` | 110 MB |
 | `python-3.13.3-amd64.exe` | `python.org/ftp/python/3.13.3/` | 27 MB |
 | `pypdf-<ver>-py3-none-any.whl` | `pypi.org/project/pypdf/` | 330 KB |
 
@@ -34,7 +34,9 @@ Get-Content .\SHA256SUMS.txt | ForEach-Object {
 
 ## 注意
 
-- 下载地址与版本号写死在各脚本顶部的 `$PwshUrl` / `$PythonUrl`；上游发新版就改那一行。
+- 下载地址与版本号写死在 `fetch-offline.ps1` 的 `$targets` 与 `setup-toolchain.ps1` 顶部的 `$PwshUrl`；上游发新版就改那两处。
+- 为什么 pwsh 用 7.6.10 而不是最新的 7.7.x：7.7.x 上游只发 `.zip` / `.msixbundle`，没有 `.msi`，静默安装走不通；7.6.10 是仍提供 `win-x64.msi` 的最新一版，满足 ≥ 7.0 的要求。
+- Release 附件里**不放** pwsh 的 MSI（108 MB，本机网络拉取只有十几 KB/s，容易失败）；有网时用 `winget install --id Microsoft.PowerShell` 或 Microsoft Store，断网时自行把这个 MSI 拷进本目录。
 - Python 包要选与目标机架构一致的（`amd64` / `arm64`）。
 - `pypdf` 只需要一个 wheel；`fetch-offline.ps1` 用 `pip download --no-deps` 取当前最新。
 - 这些文件体积大（约 137 MB），别提交进 git；跨机器转移用 U 盘／网盘。

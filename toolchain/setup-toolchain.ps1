@@ -25,7 +25,8 @@ $here = $PSScriptRoot
 $offlineDir = Join-Path $here 'offline'
 $cache = Join-Path ([System.IO.Path]::GetTempPath()) 'dsh-toolchain'
 
-$PwshUrl   = 'https://github.com/PowerShell/PowerShell/releases/download/v7.7.0/PowerShell-7.7.0-win-x64.msi'
+# 7.7.x 上游只发 zip / .msixbundle，没有 .msi；7.6.10 是仍提供 win-x64.msi 的最新一版。
+$PwshUrl   = 'https://github.com/PowerShell/PowerShell/releases/download/v7.6.10/PowerShell-7.6.10-win-x64.msi'
 $PythonUrl = 'https://www.python.org/ftp/python/3.13.3/python-3.13.3-amd64.exe'
 
 function Write-Step([string]$title) { Write-Host ''; Write-Host "== $title" }

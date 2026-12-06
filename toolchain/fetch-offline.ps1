@@ -22,7 +22,8 @@ $dir = Join-Path $PSScriptRoot 'offline'
 New-Item -ItemType Directory -Path $dir -Force | Out-Null
 
 $targets = @()
-if (-not $SkipPwsh)   { $targets += [pscustomobject]@{ name = 'PowerShell-7.7.0-win-x64.msi'; url = 'https://github.com/PowerShell/PowerShell/releases/download/v7.7.0/PowerShell-7.7.0-win-x64.msi' } }
+# NOTE: 7.7.x ships no .msi upstream (zip / .msixbundle only) - 7.6.10 is the newest release that still ships a win-x64 MSI.
+if (-not $SkipPwsh)   { $targets += [pscustomobject]@{ name = 'PowerShell-7.6.10-win-x64.msi'; url = 'https://github.com/PowerShell/PowerShell/releases/download/v7.6.10/PowerShell-7.6.10-win-x64.msi' } }
 if (-not $SkipPython) { $targets += [pscustomobject]@{ name = 'python-3.13.3-amd64.exe';      url = 'https://www.python.org/ftp/python/3.13.3/python-3.13.3-amd64.exe' } }
 
 foreach ($t in $targets) {
