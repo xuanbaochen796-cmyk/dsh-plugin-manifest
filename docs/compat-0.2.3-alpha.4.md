@@ -70,7 +70,7 @@ import { foldSurface, isSurfaceEligibleType } from "@deepseek-ai/dsh-session/sur
 - **首屏「需要访问许可 / ACCESS PERMISSION REQUIRED / 等待用户授权」不是错误页**。它是 `dsh-boot-suite` 的开机动画（自述「五步交互式访问授权」），右上角 `SKIP` 一点就进主界面；主界面里工作区列表、插件、插件市场、自动化任务、上下文洞察、免费搜索、记忆系统、cost-meter、余额挂件都正常。
 - **`--dump-config` 是标志，不是子命令**。写 `dsh --profile P dump-config` 会报 `error: too many arguments. Expected 0 arguments but got 1`；正确写法是 `dsh --profile P --dump-config`。
 - **`install.ps1` 的备份目录落在 profiles 根下**，不在 profile 内：`~/.dsh/profiles/.backup-0.2.3-alpha.4-20261206-215136/`（`cordis.yml`、`cordis.patch.yml`、`package.json`、`pnpm-workspace.yaml` 4 件）。清理旧版本时别忘了这里。
-- **多版本实例的实际安装位置**由启动器决定，不在 `启动器的安装目录\`。本次实例在 `%USERPROFILE%\.dsh-win\versions\0.2.3-alpha.4\`，CLI 是同目录的 `dsh.cmd`。
+- **多版本实例的实际安装位置**由启动器决定，不固定在启动器安装目录里。本次实例在 `%USERPROFILE%\.dsh-win\versions\0.2.3-alpha.4\`，CLI 是同目录的 `dsh.cmd`。
 
 ## 5 · 要复现的话
 

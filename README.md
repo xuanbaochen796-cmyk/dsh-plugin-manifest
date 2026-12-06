@@ -11,7 +11,7 @@
 ![mount ids](https://img.shields.io/badge/mount%20ids-32-2ea44f?style=flat-square)
 ![optional](https://img.shields.io/badge/optional-1-orange?style=flat-square)
 
-[快速开始](#快速开始) · [插件总表](#插件总表) · [可选件](#可选件默认不装) · [目录结构](#目录结构) · [设置快照](#设置快照) · [给 LLM／Agent 的部分](#第二部分--给-llmagent-看的部分) · [故障排查](docs/troubleshooting.md)
+[快速开始](#快速开始) · [插件总表](#插件总表) · [可选件](#可选件默认不装) · [目录结构](#目录结构) · [设置快照](#设置快照) · [获取帮助](#获取帮助) · [给 LLM 与 Agent 的部分](#第二部分给llm与agent看) · [故障排查](docs/troubleshooting.md)
 
 </div>
 
@@ -19,15 +19,27 @@
 
 ---
 
-# 第一部分 · 给人看
+## 第一部分：给人看
 
-## 这是什么
+### 这是什么
 
 一台 Windows 11 机器上实测在用的 DSH（DeepSeek Harness）第三方插件集合，做成**照着跑就能装、装完能自验**的三件套，外加一份可选的设置快照。
 
 基线：DSH 桌面版 `0.2.2-rc.5`、Windows 11 22631、PowerShell 7.7.0、单 profile（`desktop`），2026-12-03 实测、2026-12-06 重定口径——**核心 20 个包 / 32 个挂载 id（30 启用 + 2 停用）**，另有 **1 个可选件**（`dsh-purge-community`，默认不装，见[可选件](#可选件默认不装)）。
 
-## 为什么不是一份 `package.json`
+### 它解决什么问题
+
+DSH 的第三方插件是散的：包散在 npm 与 GitHub，装法各不相同，版本又和宿主强耦合。想复刻一台机器的插件环境，通常要翻几十个上游 README，把同样的坑踩一遍。
+
+这个仓把「一台机器上真实在跑的东西」固化成三件事：
+
+- **一份台账**：20 个包、32 个挂载 id、上游地址、用途、坑点，全落在一个 JSON 里；
+- **一套脚本**：装（先做回退点）、验（认挂载 id 不认返回码）、查依赖（含断网兜底）；
+- **一份快照**：插件设置与 `cordis.patch.yml` 的纯文本副本，不含凭据。
+
+**适用**：Windows 上用 DSH 桌面版、想一次装齐或迁移到新机器的人。**不适用**：其他平台、其他宿主版本——先看 [`docs/compat.md`](docs/compat.md) 的版本矩阵。
+
+### 为什么不是一份 `package.json`
 
 三个真实约束决定了这里的结构：
 
@@ -35,7 +47,7 @@
 2. **装得上 ≠ 挂得上**：新版宿主有兼容门禁，`add` 成功仍可能在启动时被**静默拒挂** → 必须有独立的验收步骤，认挂载 id 不认返回码。
 3. **不锁版本**：插件与宿主版本强耦合，锁死反而装不上 → 安装命令只写包名，装时取与当前宿主匹配的最新版。
 
-## 快速开始
+### 快速开始
 
 **0. 查环境**（有 PowerShell 7、Python 3.10+、pypdf 就跳过；缺的用 `setup-toolchain.ps1` 装，断网机器用 `fetch-offline.ps1` 预下载）
 
@@ -67,7 +79,7 @@ pwsh -NoProfile -File .\verify.ps1 -Profile desktop -TwinProfile `
 
 看到 `RESULT: OK` 才算装完。装了可选件再加 `-IncludeOptional`。
 
-## 插件总表
+### 插件总表
 
 | # | 安装标识 | 挂载 id | 用途 |
 | --- | --- | --- | --- |
@@ -96,7 +108,7 @@ pwsh -NoProfile -File .\verify.ps1 -Profile desktop -TwinProfile `
 
 **不要装**宿主自带的 7 个 bundle（`@deepseek-ai/dsh-base`、`@deepseek-ai/dsh-web-app` 与 5 个 `@deepseek-ai/dsh-experimental-*`）——不是因为它们坏，是因为 npm 的 `latest` 标签停在上一代，命令行装会拉旧代核心包，要装就走插件管理器（实测与理由见 `docs/plugins.md` 末三节）；**已淘汰** 4 个（`dsh-ppt`、`dsh-office-tools`、`@zhtx2026/dsh-pdf`、`@vectorize-io/hindsight-coding-agents`）。
 
-## 可选件（默认不装）
+### 可选件：默认不装
 
 `dsh-purge-community`（挂载 id：`dsh-purge`、`dsh-purge-redteam`、`dsh-purge-presets`、`dsh-purge-redteam-store`、`dsh-purge-redteam-ui`）——提示词／规则清洗与管理、演练台、unrestricted 预设。
 
@@ -106,7 +118,7 @@ pwsh -NoProfile -File .\verify.ps1 -Profile desktop -TwinProfile `
 - 安装：`pwsh -NoProfile -File .\optional\purge\install.ps1 -Profile desktop -IAcceptRisk`（不带 `-IAcceptRisk` 只打印风险摘要并退出）
 - 装完验收：`verify.ps1 ... -IncludeOptional`
 
-## 目录结构
+### 目录结构
 
 ```text
 02-DSH插件清单/
@@ -138,7 +150,7 @@ pwsh -NoProfile -File .\verify.ps1 -Profile desktop -TwinProfile `
    └─ troubleshooting.md           ← 常见失败与处置
 ```
 
-## 设置快照
+### 设置快照
 
 `configs/` 装的是「插件设置」而不是插件本体，三条路线：
 
@@ -150,7 +162,7 @@ pwsh -NoProfile -File .\verify.ps1 -Profile desktop -TwinProfile `
 
 落点与逐文件说明见 [`configs/README.md`](configs/README.md)。该目录**不含任何凭据**，`apiKey` 均为空串。
 
-## 验收标准
+### 验收标准
 
 `verify.ps1` 只在三条同时成立时打印 `RESULT: OK`（加 `-BootProbe` 则第四条也要成立）：
 
@@ -161,7 +173,7 @@ pwsh -NoProfile -File .\verify.ps1 -Profile desktop -TwinProfile `
 
 手动核对时**别用宽匹配**：`id: univer` 会把 `univer-viewer` 也算进去；整份 dump 的行数随宿主浮动，只认 id。
 
-## 文档
+### 文档
 
 | 文档 | 内容 |
 | --- | --- |
@@ -175,7 +187,7 @@ pwsh -NoProfile -File .\verify.ps1 -Profile desktop -TwinProfile `
 | [`docs/compat-0.2.3-alpha.4.md`](docs/compat-0.2.3-alpha.4.md) | 0.2.3-alpha.4 实测：dsh-ops 门禁豁免、better-sidebar 失败、首屏授权动画（历史快照） |
 | [`docs/compat.md`](docs/compat.md) | 版本兼容性审查：20 包 × 两代宿主的矩阵、engines／exports 两道门、升级 checklist（2026-12-06 两次实测带日期） |
 
-## 基线
+### 基线
 
 | 项 | 值 |
 | --- | --- |
@@ -185,11 +197,31 @@ pwsh -NoProfile -File .\verify.ps1 -Profile desktop -TwinProfile `
 | profile | `desktop`（单 profile） |
 | 实测 | 2026-12-03；核心 20 包／32 挂载 id（30 启用 + 2 停用）＋ 1 可选件 |
 
-## 不含什么
+### 不含什么
 
 为了可以公开分享，本仓刻意不含：`DSH_HOME` 绝对路径与用户名、任何 token／API key、代理地址、插件数据目录内容、会话记录、记忆数据库、安装包二进制（`toolchain/offline/*` 已 gitignore）。所有路径与版本以 `<P>`、`<版本>`、`<安装目录>` 表示。
 
-## 声明
+### 获取帮助
+
+装不上、验不过，先查 [`docs/troubleshooting.md`](docs/troubleshooting.md) 与 [`docs/compat.md`](docs/compat.md) 的版本矩阵；仍无解再提 Issue。提之前请附四样东西，缺一样基本无法定位：
+
+1. `verify.ps1` 的完整输出（末行 `RESULT:` 与 exit code）；
+2. `dsh --version` 与宿主安装方式（桌面版／`dsh web`）；
+3. 出问题的包名，以及 `dsh plugin list` 里对应的那一行（有 `incompatible with` 就贴原文）；
+4. 复现命令与结果（`docs/compat.md` §6 有模板）。
+
+本仓是单人维护的个人实测记录：没有 CI，不承诺响应时间。
+
+### 维护者
+
+| 项 | 值 |
+| --- | --- |
+| 维护 | xuan（单人） |
+| 更新触发 | 宿主升级、插件换代、踩到新坑 |
+| 最近更新 | 2026-12-06（`v1.1.0`：`-BootProbe` 启动探针、版本兼容性审查） |
+| 贡献 | 欢迎 Issue 与 PR；改清单前先读第二节 §4 的六步，否则 INV-1～INV-3 必破 |
+
+### 声明
 
 本仓只含清单、安装与验收脚本、设置快照，**不含任何插件代码**。各插件版权与许可归其上游作者，安装即从上游取包。可选件另有独立声明，见 [`optional/purge/README.md`](optional/purge/README.md)。基线数据来自单机实测，版本升级后请按 [`docs/troubleshooting.md`](docs/troubleshooting.md) 的清单重验。
 
@@ -197,18 +229,18 @@ pwsh -NoProfile -File .\verify.ps1 -Profile desktop -TwinProfile `
 
 ---
 
-# 第二部分 · 给 LLM／Agent 看的部分
+## 第二部分：给LLM与Agent看
 
 > 目标：任何 Agent 读完这几节就能**安全地改这个仓**——知道哪份文件是权威、改一处必须连带改哪几处、什么算改动成功、失败了看哪里。
 
-## 0 权威顺序
+### 0 权威顺序
 
 1. `plugin-manifest/plugins.json` —— 唯一事实源（包 → 挂载 id → 用途 → 上游；`counts`；`optional[]`；`mountIds[]`；`bundledNotToAdd[]`；`retired[]`）。
 2. `plugin-manifest/install.ps1`、`plugin-manifest/verify.ps1` —— 可执行事实；脚本行为与 JSON 冲突时以脚本实际行为为准，并判定 JSON 过期。
 3. 其余 Markdown —— 派生物，只做解释；与 1、2 冲突时改文档，不改事实源。
 4. 旧 `configs/DSH-插件安装清单.md`（2026-12-03 的 21 条自足版）已于 2026-12-06 删除：独有的配置细节并入 `docs/plugin-configs.md`，正文只在 Git 历史与工作区回收站里可查，**不作为现行清单**。
 
-## 1 文件地图
+### 1 文件地图
 
 | 路径 | 角色 | 改动代价 |
 | --- | --- | --- |
@@ -223,7 +255,7 @@ pwsh -NoProfile -File .\verify.ps1 -Profile desktop -TwinProfile `
 | `LICENSE` | MIT；只覆盖本仓的清单、脚本与文档，不含任何插件代码 | 低（换许可证要全仓同意） |
 | `.gitattributes` | `* -text`：索引里存的就是 CRLF 字节，不做 EOL 归一化 | 低（但加 `text=auto` 会把全仓标成 modified） |
 
-## 2 不变量（违反即 bug）
+### 2 不变量（违反即 bug）
 
 - **INV-1 包数五处一致**：`counts.packages` == `packages.length` == `install.ps1` 的 `$pkgs` 条数 == `插件名单.md` 行数 == 根 README「插件总表」数据行数。
 - **INV-2 id 集合自洽**：`counts.mountIds` == `mountIds.length`；`packages[].ids` 的并集 == `mountIds` 集合；无重复、无空串。
@@ -235,7 +267,7 @@ pwsh -NoProfile -File .\verify.ps1 -Profile desktop -TwinProfile `
 - **INV-8 仓库卫生**：Markdown 与 `.ps1` 用 CRLF；`configs/` 下由宿主自己写出的快照（`.yml`／`.json`）保留 LF 原样，**不要**做 EOL 转换；不写凭据、token、绝对用户路径；`toolchain/offline/*` 二进制不入库（仅 `README.md`）。
 - **INV-9 不建库**：不得 `git init`；不得 `commit`／`push`／`tag` 除非作者当次明确授权。
 
-## 3 标准命令
+### 3 标准命令
 
 ```powershell
 # 依赖体检（只读）
@@ -256,7 +288,7 @@ pwsh -NoProfile -File .\plugin-manifest\verify.ps1 -Profile desktop -TwinProfile
 pwsh -NoProfile -File .\optional\purge\install.ps1 -Profile desktop -IAcceptRisk
 ```
 
-## 4 改动规则（增删一个核心插件，按序做完 6 步）
+### 4 改动规则（增删一个核心插件，按序做完 6 步）
 
 1. `plugins.json`：改 `packages`、`mountIds`、`counts` 三个数字；用脚本改 JSON 再序列化（`JSON.stringify(obj, null, 2)`），**不要手写编辑大段 JSON**。
 2. `install.ps1`：同步 `$pkgs`（INV-1），必要时改 usage 注释里的条数与 next steps 文案。
@@ -267,7 +299,7 @@ pwsh -NoProfile -File .\optional\purge\install.ps1 -Profile desktop -IAcceptRisk
 
 可选件的增删另走 `optional[]`：把条目从 `packages`／`mountIds` 移出或移入，`counts` 相应变化，`verify.ps1` 不需要改（`-IncludeOptional` 自动读 `optional[]`）。
 
-## 5 失败语义
+### 5 失败语义
 
 | 现象 | 含义 | 处置 |
 | --- | --- | --- |
