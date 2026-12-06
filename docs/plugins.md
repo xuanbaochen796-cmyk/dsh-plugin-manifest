@@ -1,6 +1,6 @@
 # 插件详解
 
-21 个包、37 个挂载 id。逐条给出：挂载 id（**验收时要比对的字符串**）、用途、上游、以及换机器时容易踩的点。
+核心 20 个包、32 个挂载 id（另 1 个可选件，见文末可选件一节）。逐条给出：挂载 id（**验收时要比对的字符串**）、用途、上游、以及换机器时容易踩的点。
 
 - 包名清单（纯文本、一行一个）见仓库根 [`插件名单.md`](../插件名单.md)。
 - 机器可读版本见 [`../plugin-manifest/plugins.json`](../plugin-manifest/plugins.json)。
@@ -30,7 +30,7 @@
 | 18 | `@michengai/dsh-skills-manager` | `skills-manager` | 管理 |
 | 19 | `@copylee/dsh-computer-use` | `copylee-computer-use` | 工具面 |
 | 20 | `dsh-unlag` | `dsh-unlag`、`hmr` | 界面 |
-| 21 | `dsh-purge-community` | `dsh-purge` 等 5 条 | 治理 |
+> 第 21 件 `dsh-purge-community` 已移出核心清单（2026-12-06），改为**可选件**：见 [`optional/purge/README.md`](../optional/purge/README.md)。下面的逐条说明保留作历史记录。
 
 ## 逐条
 
@@ -113,7 +113,7 @@
 - 挂载 id（11 条）：`mnemon-bundle`、`mnemon`、`mnemon-source-runtime`、`mnemon-source-documents`、`mnemon-source-memory-spaces`、`mnemon-source-skills`、`mnemon-strategy-default-three-tier`、`mnemon-strategy-general`、`mnemon-strategy-auto-capture`、`mnemon-strategy-light-context`、`mnemon-strategy-scoped`
 - 用途：运行时记忆／项目档案／记忆空间三层
 - 上游：npm；`github.com/omdsh-dev/dsh-mnemon`
-- 备注：`mnemon-strategy-general` 与 `mnemon-strategy-scoped` **默认停用**但仍留在树里（所以 37 个 id 里含这 2 个）；记忆内容属个人数据，换机器不要拷 DB
+- 备注：`mnemon-strategy-general` 与 `mnemon-strategy-scoped` **默认停用**但仍留在树里（所以 32 个 id 里含这 2 个）；记忆内容属个人数据，换机器不要拷 DB
 
 ### 13 · `@michengai/dsh-btw` — 一次性旁问
 
@@ -167,12 +167,13 @@
 - 上游：npm；`github.com/regrevia/dsh-unlag`
 - 备注：`hmr` 是宿主 entry，由包内 patch 打开 `disabled: false`；只在桌面 App 窗口显示
 
-### 21 · `dsh-purge-community` — 提示词清洗与演练台
+## 可选件（默认不装）· `dsh-purge-community` — 提示词清洗与演练台
 
 - 挂载 id（5 条）：`dsh-purge`、`dsh-purge-redteam`、`dsh-purge-presets`、`dsh-purge-redteam-store`、`dsh-purge-redteam-ui`
 - 用途：提示词／规则清洗与管理、演练台、unrestricted agent 预设
 - 上游：GitHub Release tarball；`github.com/kingcharleslzy-ai/dsh-purge`
 - 备注：**不在 npm**（`dsh-purge` 这个 npm 名只是 `0.0.0-stage` 占位）；装法是 Release tarball 或 `github:kingcharleslzy-ai/dsh-purge`；会把旧红队包的 5 个 id 置 `disabled`；会尝试改宿主文件，**宿主升级后要重跑安装**
+- 风险与免责：装前必读 [`optional/purge/README.md`](../optional/purge/README.md)（法律风险、安装风险、声明）；安装走 `optional/purge/install.ps1 -IAcceptRisk`
 
 ## 不要装：这 7 个官方包别用 `dsh plugin add`
 
@@ -194,7 +195,7 @@
 
 淘汰不是「坏了」——2026-12-05 查，四个都还在 npm 正常发布且无一 `deprecated`：`dsh-ppt` 1.1.5（12-03）、`dsh-office-tools` 1.0.9（11-30）、`@zhtx2026/dsh-pdf` 0.1.1（仅此一版）、hindsight 0.9.1（12-01）。淘汰的是「多余」：前三个在**编辑既有 Office 文件**上都不如第 9 条 `dsh-univer-office`；`@vectorize-io/hindsight-coding-agents` 是长期记忆类，与第 12 条 `dsh-mnemon` 能力重叠。而且每个都会白占一次请求的工具 schema——装四个用不上一个，每次对话都在付费。
 
-当时的试装判定原文见 [`configs/DSH-插件安装清单.md`](../configs/DSH-插件安装清单.md) 附录 B.4。将来若 `dsh-univer-office` 停止维护，这四条候选要重新试一遍，结论不是永久有效。
+判据与选型理由见 [`plugin-configs.md`](plugin-configs.md)「已淘汰与选型理由」。将来若 `dsh-univer-office` 停止维护，这四条候选要重新试一遍，结论不是永久有效。
 
 ## 版本策略
 
@@ -203,7 +204,7 @@
 三个必须知道的例外：
 
 - **官方 `@deepseek-ai/*` 包例外**：它们的 `latest` 标签可能滞后一整代（见上一节），正确版本在 `next` 上，所以这一族不进命令行安装流程。
-- **不在 npm 的包**：`dsh-purge-community` 走 GitHub Release 的 tarball 或 `github:kingcharleslzy-ai/dsh-purge`，没有 registry 版本可解析。
+- **不在 npm 的包（可选件）**：`dsh-purge-community` 走 GitHub Release 的 tarball 或 `github:kingcharleslzy-ai/dsh-purge`，没有 registry 版本可解析。
 - **升级宿主之后要重验**：跑 [`plugin-manifest/verify.ps1`](../plugin-manifest/verify.ps1)，出现 `incompatible with` 就是版本失配；按报错里的包名单个补 `dsh plugin add <name>@<version>` 钉住，别整批降级。
 
 反过来，`dsh plugin add` 成功不等于挂上了——宿主对不兼容的 patch 有静默拒挂的门禁，认挂载 id、不认退出码（`verify.ps1` 就是这么判的）。

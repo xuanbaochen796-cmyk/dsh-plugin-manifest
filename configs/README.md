@@ -3,7 +3,7 @@
 插件装好之后，「设置」怎么一起复原。全部是**文本**（YAML / JSON），可以直接 diff、可以直接贴。
 
 - 装什么、怎么装、怎么验 → [`../plugin-manifest/`](../plugin-manifest/README.md)
-- 人类可读的完整安装原文（含每个插件的配置与前置细节）→ [`DSH-插件安装清单.md`](DSH-插件安装清单.md)
+- 每个插件的配置位置与前置细节、门禁与选型原理 → [`../docs/plugin-configs.md`](../docs/plugin-configs.md)
 
 > **不含任何凭据**：API key、账号 token、第三方 secret 都不在本目录（空串 `apiKey: ""` 只是占位，`apiKeyEnv: DEEPSEEK_API_KEY` 只是环境变量名）。新机器上重新登录、重新填 key。
 
@@ -57,7 +57,7 @@ B ＋ C 是最常见的组合。
 
 其余 15 条是宿主自带 entry（`ui-settings-account`／`ui-chat`／`ui-settings`／`ui-theme`／`ui-conversation`／`subagent`／`ui-settings-general`／`llm-pi-ai`／`agent-default-model`／`speech-to-text`／`llm-deepseek-account`／`permission`／`pwsh-sandbox`／`web-search-deepseek`，加 `univer` 的重复覆盖 1 条），只在路线 A 里出现。
 
-> 第 21 条 `dsh-purge-community` **不在这 14 条里**：它的配置全在包内 `cordis.patch.yml`，装上插件就带默认值；要改去它的设置页或包内那份。
+> 可选件 `dsh-purge-community`（[`optional/purge/`](../optional/purge/README.md)，默认不装）**不在这 14 条里**：它的配置全在包内 `cordis.patch.yml`，装上插件就带默认值；要改去它的设置页或包内那份。
 
 ## 明确不要抄的东西
 
@@ -76,5 +76,5 @@ B ＋ C 是最常见的组合。
 
 1. **数条目**：`cordis.patch.plugins-only.yml` 应有 **14** 个 `- id:`（13 个 id），`cordis.patch.yml` 应有 **29** 个。
 2. **看设置页**：`prompt-enhance`、「状态文案」、免费搜索、`cost-meter`、`dsh-univer-office`、`mnemon`「记忆」卡片都该在。
-3. **验挂载 id**：跑 `../plugin-manifest/verify.ps1`，**37 个 id 各 1 行**（35 启用／2 停用）。
+3. **验挂载 id**：跑 `../plugin-manifest/verify.ps1`，**32 个 id 各 1 行**（30 启用／2 停用；装了可选件加 `-IncludeOptional`）。
 4. 启动时**不该**再出现 `patch: entry "…" not found`（本机已清掉全部 13 个失效 id／15 条失效 entry）。
