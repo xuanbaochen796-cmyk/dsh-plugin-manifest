@@ -2,6 +2,8 @@
 
 插件装好之后，「设置」怎么一起复原。全部是**文本**（YAML / JSON），可以直接 diff、可以直接贴。
 
+> 换行符：本目录 5 个 `.yml`／`.json` 是宿主自己写出来的，保持 **LF**，与仓库里 Markdown、`.ps1` 的 CRLF 不同。这是有意为之，别做 EOL 转换，贴回 `<DSH_HOME>` 时也不用转。
+
 - 装什么、怎么装、怎么验 → [`../plugin-manifest/`](../plugin-manifest/README.md)
 - 每个插件的配置位置与前置细节、门禁与选型原理 → [`../docs/plugin-configs.md`](../docs/plugin-configs.md)
 

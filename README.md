@@ -229,7 +229,7 @@ pwsh -NoProfile -File .\verify.ps1 -Profile desktop -TwinProfile `
 - **INV-5 精确匹配**：验收用 `^\s*- id: <id>\s*$`；禁止 `-match`／`-like` 宽匹配（`id: univer` 会吃掉 `univer-viewer`）。
 - **INV-6 装前回退点**：任何 `dsh plugin add` 之前必须备份 `package.json`、`pnpm-lock.yaml`、`pnpm-workspace.yaml`、`cordis.patch.yml`、`cordis.yml` 到 `.backup-<profile>-<ts>`。
 - **INV-7 不锁版本**：安装标识只写包名（`file:`／`github:` 除外，属可选件与本地件）。
-- **INV-8 仓库卫生**：文本文件 CRLF；不写凭据、token、绝对用户路径；`toolchain/offline/*` 二进制不入库（仅 `README.md`）。
+- **INV-8 仓库卫生**：Markdown 与 `.ps1` 用 CRLF；`configs/` 下由宿主自己写出的快照（`.yml`／`.json`）保留 LF 原样，**不要**做 EOL 转换；不写凭据、token、绝对用户路径；`toolchain/offline/*` 二进制不入库（仅 `README.md`）。
 - **INV-9 不建库**：不得 `git init`；不得 `commit`／`push`／`tag` 除非作者当次明确授权。
 
 ## 3 标准命令
