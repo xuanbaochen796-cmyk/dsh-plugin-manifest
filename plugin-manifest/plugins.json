@@ -10,9 +10,9 @@
     "measuredAt": "2026-12-03"
   },
   "counts": {
-    "packages": 21,
-    "mountIds": 37,
-    "enabled": 35,
+    "packages": 20,
+    "mountIds": 32,
+    "enabled": 30,
     "disabled": 2
   },
   "versionPolicy": "安装命令只写包名，不写版本；装时取与当前宿主匹配的最新发布版。",
@@ -217,9 +217,10 @@
       "purpose": "桌面端刷新按钮",
       "source": "npm; github.com/regrevia/dsh-unlag",
       "note": "hmr 是宿主 entry，由包内 patch 打开 disabled:false；只在桌面 App 窗口显示"
-    },
+    }
+  ],
+  "optional": [
     {
-      "i": 21,
       "name": "dsh-purge-community",
       "ids": [
         "dsh-purge",
@@ -230,7 +231,9 @@
       ],
       "purpose": "提示词／规则清洗与管理、演练台、unrestricted agent 预设",
       "source": "GitHub Release tarball; github.com/kingcharleslzy-ai/dsh-purge",
-      "note": "不在 npm（dsh-purge 该名只是 0.0.0-stage 占位）：装法是 GitHub Release tarball 或 github:kingcharleslzy-ai/dsh-purge；会把旧红队包 5 个 id 置 disabled；会尝试改宿主文件，宿主升级后要重跑安装"
+      "installer": "optional/purge/install.ps1",
+      "riskDoc": "optional/purge/README.md",
+      "note": "可选件，默认不装：独立安装脚本要求 -IAcceptRisk；不在 npm（dsh-purge 该名只是 0.0.0-stage 占位）；会改宿主指令层与宿主文件，宿主升级后要重跑安装；安装与合规风险见 optional/purge/README.md"
     }
   ],
   "mountIds": [
@@ -255,11 +258,6 @@
     "copylee-computer-use",
     "dsh-unlag",
     "hmr",
-    "dsh-purge",
-    "dsh-purge-redteam",
-    "dsh-purge-presets",
-    "dsh-purge-redteam-store",
-    "dsh-purge-redteam-ui",
     "mnemon-bundle",
     "mnemon",
     "mnemon-source-runtime",

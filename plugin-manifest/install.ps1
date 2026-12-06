@@ -1,10 +1,10 @@
-# install.ps1 - install the DSH third-party plugin set (21 packages, no version pins)
-# usage: pwsh -NoProfile -File install.ps1 -Profile desktop -DshCli '<path to dsh.cmd>' -PurgeTarball '<release .tgz url>'
+# install.ps1 - install the DSH third-party plugin set (20 packages, no version pins)
+# the optional dsh-purge-community lives in ../optional/purge - it is NOT part of this set
+# usage: pwsh -NoProfile -File install.ps1 -Profile desktop -DshCli '<path to dsh.cmd>'
 param(
   [string]$Profile = 'desktop',
   [string]$DshCli = '',
   [string]$Registry = 'https://registry.npmmirror.com/',
-  [string]$PurgeTarball = '',
   [string]$BackupRoot = ''
 )
 
@@ -65,30 +65,18 @@ $pkgs = @(
   '@changfenhuang/dsh-genui',
   '@michengai/dsh-skills-manager',
   '@copylee/dsh-computer-use',
-  'dsh-unlag',
-  'dsh-purge-community'
+  'dsh-unlag'
 )
 
 $regArg = @()
 if ($Registry) { $regArg = @("--registry=$Registry") }
 
 $failed = @()
-$skipped = @()
 for ($i = 0; $i -lt $pkgs.Count; $i++) {
   $p = $pkgs[$i]
   $tag = '[{0}/{1}] {2}' -f ($i + 1), $pkgs.Count, $p
-  if ($p -eq 'dsh-purge-community') {
-    if (-not $PurgeTarball) {
-      Write-Host "$tag  SKIP  (not published on npm - pass -PurgeTarball <release .tgz URL>)"
-      $skipped += $p
-      continue
-    }
-    Write-Host "$tag  installing from $PurgeTarball"
-    & $dsh plugin --profile $Profile add $PurgeTarball @regArg
-  } else {
-    Write-Host "$tag  installing ..."
-    & $dsh plugin --profile $Profile add $p @regArg
-  }
+  Write-Host "$tag  installing ..."
+  & $dsh plugin --profile $Profile add $p @regArg
   if ($LASTEXITCODE -ne 0) {
     Write-Warning "$tag  FAILED (exit $LASTEXITCODE) - retry this package alone"
     $failed += $p
@@ -100,7 +88,6 @@ Write-Host ''
 Write-Host '=== summary ==='
 Write-Host ('requested : {0}' -f $pkgs.Count)
 Write-Host ('failed    : {0}' -f ($(if ($failed.Count) { $failed -join ', ' } else { 'none' })))
-if ($skipped.Count) { Write-Host ('skipped   : {0}' -f ($skipped -join ', ')) }
 if ($failed.Count) {
   Write-Warning ('retry with: & "{0}" plugin --profile {1} add <package>' -f $dsh, $Profile)
 }
@@ -108,5 +95,6 @@ Write-Host ''
 Write-Host 'next steps'
 Write-Host '  1. restart the host: desktop app = quit and start the app again; web profile = restart dsh web'
 Write-Host '  2. dsh-univer-office: point it at a real Chrome (see README, section univer)'
-Write-Host '  3. run verify.ps1 (desktop app: add -TwinProfile), expect 21 packages and 37 mount ids'
+Write-Host '  3. run verify.ps1 (desktop app: add -TwinProfile), expect 20 packages and 32 mount ids'
+Write-Host '  4. optional dsh-purge-community is NOT installed here - see ../optional/purge/README.md'
 if ($failed.Count) { exit 1 }

@@ -6,7 +6,8 @@ param(
   [string]$DshCli = '',
   [string]$DumpPath = 'dump-config-after.yml',
   [string]$Manifest = '',
-  [switch]$TwinProfile
+  [switch]$TwinProfile,
+  [switch]$IncludeOptional
 )
 
 $ErrorActionPreference = 'Stop'
@@ -36,7 +37,13 @@ if (-not (Test-Path -LiteralPath $manifestPath)) { throw "manifest not found: $m
 $m = Get-Content -LiteralPath $manifestPath -Raw | ConvertFrom-Json
 $ids = @($m.mountIds)
 $expectPkgs = [int]$m.counts.packages
-Write-Host "manifest: $manifestPath  ($($ids.Count) ids, $expectPkgs packages)"
+if ($IncludeOptional) {
+  foreach ($o in @($m.optional | Where-Object { $_ })) {
+    $ids += @($o.ids)
+    $expectPkgs += 1
+  }
+}
+Write-Host "manifest: $manifestPath  ($($ids.Count) ids, $expectPkgs packages, optional $(if ($IncludeOptional) { 'included' } else { 'excluded' }))"
 
 # --- 1. dump the effective tree ----------------------------------------------
 if ($TwinProfile) {

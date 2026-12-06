@@ -9,9 +9,9 @@
 
 | 文件 | 角色 | 说明 |
 | --- | --- | --- |
-| `plugins.json` | 事实层 | 21 个包 → 挂载 id → 用途 → 上游；附 37 个挂载 id 平铺清单、7 个宿主自带 bundle（不要装）、4 个已淘汰插件 |
+| `plugins.json` | 事实层 | 20 个包 → 挂载 id → 用途 → 上游；附 32 个挂载 id 平铺清单、1 个可选件（`optional[]`）、7 个宿主自带 bundle（不要装）、4 个已淘汰插件 |
 | `install.ps1` | 执行层 | 逐条 `dsh plugin add`，**只写包名不锁版本**；装前做回退点；单条失败不中断 |
-| `verify.ps1` | 验证层 | 读 `plugins.json`，用 `--dump-config` 对 37 个挂载 id 逐个**精确计数**；桌面版用孪生 profile 绕开 `--dump-config` 独占 |
+| `verify.ps1` | 验证层 | 读 `plugins.json`，用 `--dump-config` 对 32 个挂载 id 逐个**精确计数**（`-IncludeOptional` 时连可选件一起核）；桌面版用孪生 profile 绕开 `--dump-config` 独占 |
 
 ## 安装
 
@@ -19,7 +19,7 @@
 # 桌面版（-DshCli 换成你自己的 dsh.cmd 绝对路径）
 pwsh -NoProfile -File .\install.ps1 -Profile desktop `
   -DshCli 'C:\Program Files\DSH\resources\runtime\cli\bin\dsh.cmd' `
-  -PurgeTarball 'https://github.com/kingcharleslzy-ai/dsh-purge/releases/download/v<版本>/dsh-purge-community-<版本>.tgz'
+  -Registry 'https://registry.npmmirror.com/'
 
 # 普通 web profile
 pwsh -NoProfile -File .\install.ps1 -Profile <P>
@@ -30,16 +30,20 @@ pwsh -NoProfile -File .\install.ps1 -Profile <P>
 | `-Profile` | `desktop` | 目标 profile 名 |
 | `-DshCli` | 自动查找 | `dsh.cmd` 绝对路径；未给时按 `Get-Command dsh` → `ProgramFiles` / `ProgramFiles(x86)` / `LOCALAPPDATA` 递归回退 |
 | `-Registry` | `https://registry.npmmirror.com/` | 传 `''` 用官方 npm 源 |
-| `-PurgeTarball` | 无 | 第 21 条 `dsh-purge-community` 的 tarball 地址；不给则第 21 条 SKIP |
+| ~~`-PurgeTarball`~~ | — | 已移除：`dsh-purge-community` 改为可选件，见下一节 |
 | `-BackupRoot` | profile 上级目录 | 回退点放在哪 |
 
 脚本行为：
 
 1. 先做回退点 `backup-<profile>-<yyyyMMdd-HHmmss>`，复制 `package.json`、`pnpm-lock.yaml`、`pnpm-workspace.yaml`、`cordis.patch.yml`、`cordis.yml`。
 2. 逐条 `& $DshCli plugin --profile <P> add <包名> [--registry ...]`；`$LASTEXITCODE -ne 0` 记入 `$failed` 并继续下一条。
-3. 末尾汇总成功／失败、打印 3 条 next steps；有失败则 `exit 1`。
+3. 末尾汇总成功／失败、打印 4 条 next steps；有失败则 `exit 1`。
 
 > `add` 一条会顺带重算整棵依赖，可能连带升级别的插件——所以**要么一次全量装完，要么先备份**。
+
+## 可选件
+
+`dsh-purge-community` 不在核心 20 包里。它改宿主指令层与宿主文件、不在 npm、宿主升级后要重装，法律与安装风险、声明见 [`../optional/purge/README.md`](../optional/purge/README.md)。安装走 `../optional/purge/install.ps1 -IAcceptRisk`（不带这个开关只打印风险摘要并 exit 2）。装了它之后跑验收要加 `-IncludeOptional`。
 
 ## 验收
 
@@ -54,9 +58,9 @@ pwsh -NoProfile -File .\verify.ps1 -Profile <P>
 
 **三条同时为真才算通过**（脚本末尾打印 `RESULT: OK`）：
 
-1. `plugins.json` 的 37 个 `mountIds` 在 dump 里**各恰好 1 行**；
+1. `plugins.json` 的 32 个 `mountIds` 在 dump 里**各恰好 1 行**（`-IncludeOptional` 时再加上可选件的 5 条）；
 2. `dsh plugin list` 全程没有 `incompatible with`；
-3. `packages listed : 21`。
+3. `packages listed : 20`（`-IncludeOptional` 时 21）。
 
 两条设计约束：
 
@@ -72,10 +76,11 @@ pwsh -NoProfile -File .\verify.ps1 -Profile <P>
 | `schemaVersion` | 结构版本，当前 `1` |
 | `generatedAt` | 台账生成日 |
 | `baseline` | 实测基线：`dshVersion`／`host`／`shell`／`profile`／`measuredAt` |
-| `counts` | `packages` 21、`mountIds` 37、`enabled` 35、`disabled` 2 |
+| `counts` | `packages` 20、`mountIds` 32、`enabled` 30、`disabled` 2 |
 | `versionPolicy` | 版本策略原文（不锁版本） |
 | `packages[]` | 每项 `{ i, name, ids[], purpose, source, note? }` |
-| `mountIds[]` | 37 个挂载 id 平铺，`verify.ps1` 直接读 |
+| `mountIds[]` | 32 个挂载 id 平铺，`verify.ps1` 直接读 |
+| `optional[]` | 可选件（当前 1 个：`dsh-purge-community`），默认不参与校验，`-IncludeOptional` 才读 |
 | `bundledNotToAdd[]` | 宿主自带 bundle，装了会打架 |
 | `retired[]` | 已淘汰，只在历史里留名 |
 
@@ -89,4 +94,4 @@ pwsh -NoProfile -File .\verify.ps1 -Profile <P>
 
 - 仅 Windows；两个脚本用 PowerShell 7 语法（`pwsh`）。
 - 桌面版的 CLI 必须是**与宿主同版本**的那一份；残留旧版本目录会产生假告警。
-- 第 9 条 `dsh-univer-office` 需要真 Chrome/Chromium；第 21 条 `dsh-purge-community` 不在 npm。
+- 第 9 条 `dsh-univer-office` 需要真 Chrome/Chromium；可选件 `dsh-purge-community` 不在 npm，见 `../optional/purge/`。
