@@ -190,6 +190,8 @@ pwsh -NoProfile -File .\verify.ps1 -Profile desktop -TwinProfile `
 
 本仓只含清单、安装与验收脚本、设置快照，**不含任何插件代码**。各插件版权与许可归其上游作者，安装即从上游取包。可选件另有独立声明，见 [`optional/purge/README.md`](optional/purge/README.md)。基线数据来自单机实测，版本升级后请按 [`docs/troubleshooting.md`](docs/troubleshooting.md) 的清单重验。
 
+许可证：[`LICENSE`](LICENSE) 为 MIT，覆盖本仓的清单、脚本与文档；它不改变任何插件的上游许可，也不覆盖 `optional/purge/` 那份独立声明。
+
 ---
 
 # 第二部分 · 给 LLM／Agent 看的部分
@@ -215,6 +217,8 @@ pwsh -NoProfile -File .\verify.ps1 -Profile desktop -TwinProfile `
 | `toolchain/*.ps1` | 依赖体检／补装／离线包；只动本机运行时，不碰 profile | 低 |
 | `configs/*.yml`、`configs/*.json` | 设置快照；纯文本、无凭据 | 低（但属「用户配置」，改前备份） |
 | `docs/*.md`、根 `README.md`、`插件名单.md` | 派生物 | 低 |
+| `LICENSE` | MIT；只覆盖本仓的清单、脚本与文档，不含任何插件代码 | 低（换许可证要全仓同意） |
+| `.gitattributes` | `* -text`：索引里存的就是 CRLF 字节，不做 EOL 归一化 | 低（但加 `text=auto` 会把全仓标成 modified） |
 
 ## 2 不变量（违反即 bug）
 
