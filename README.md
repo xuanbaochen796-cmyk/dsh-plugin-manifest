@@ -10,6 +10,7 @@
 ![packages](https://img.shields.io/badge/packages-19-2ea44f?style=flat-square)
 ![mount ids](https://img.shields.io/badge/mount%20ids-31-2ea44f?style=flat-square)
 ![optional](https://img.shields.io/badge/optional-2-orange?style=flat-square)
+![version](https://img.shields.io/badge/version-2.0.0-blue?style=flat-square)
 
 [快速开始](#快速开始) · [插件总表](#插件总表) · [可选件](#可选件默认不装) · [目录结构](#目录结构) · [设置快照](#设置快照) · [获取帮助](#获取帮助) · [给 LLM 与 Agent 的部分](#第二部分给llm与agent看) · [故障排查](docs/troubleshooting.md)
 
@@ -228,7 +229,7 @@ pwsh -NoProfile -File .\verify.ps1 -Profile desktop -TwinProfile `
 | [`DISCLAIMER.md`](DISCLAIMER.md) | 责任与使用边界：本仓担保什么、不担保什么、免责声明不能做什么 |
 | [`SECURITY.md`](SECURITY.md) | 漏洞报告渠道（私密 Advisory 优先）、响应阶段、安全边界与不在范围 |
 | [`CONTRIBUTING.md`](CONTRIBUTING.md) | 收录门槛与 9 步流程、脚本硬规则、本地自检、发布由维护者执行 |
-| [`CHANGELOG.md`](CHANGELOG.md) | 按版本记录的变更（Unreleased 与 v1.1.0／v1.0.0） |
+| [`CHANGELOG.md`](CHANGELOG.md) | 按版本记录的变更（v2.0.0／v1.1.0／v1.0.0），每节带 `tested-with: DSH <版本>` |
 | [`docs/OPTIONAL_PLUGIN_SECURITY.md`](docs/OPTIONAL_PLUGIN_SECURITY.md) | 两个可选件的独立安全审查记录：来源、权限、网络、许可、结论与置信度 |
 
 ### 基线
@@ -262,7 +263,7 @@ pwsh -NoProfile -File .\verify.ps1 -Profile desktop -TwinProfile `
 | --- | --- |
 | 维护 | xuan（单人） |
 | 更新触发 | 宿主升级、插件换代、踩到新坑 |
-| 最近更新 | 2026-12-07（未发布：启动探针失败关闭、安装版本快照、可选件安全审查、CI 与 Issue／PR 模板、免责声明） |
+| 最近发布 | **v2.0.0**（2026-12-07）：启动探针失败关闭、安装版本快照与 `-LockFile`、`dsh-boot-suite` 拆可选件（核心收口 19 包／31 id）、CI 与 Issue／PR 模板、免责声明；版本号规则见 `CONTRIBUTING.md` §6 |
 | 贡献 | 欢迎 Issue 与 PR；改清单前先读第二节 §4 的六步，否则 INV-1～INV-3 必破 |
 
 ### 声明

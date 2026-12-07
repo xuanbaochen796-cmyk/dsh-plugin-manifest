@@ -51,7 +51,37 @@ Get-ChildItem -Recurse -Filter *.ps1 | ForEach-Object {
 - 推送、打 tag、建 Release 由维护者执行；外部 PR 合并后由维护者统一发布。
 - 未经维护者授权，不创建 Release、不改远端分支、不下架他人内容。
 
-## 6. 不接受
+## 6. 版本号与发布
+
+版本号遵循语义化版本 `vMAJOR.MINOR.PATCH`，tag 用 annotated tag，与 `CHANGELOG.md` 的版本节一一对应。不发明第四段，不用日期版本。
+
+| 级别 | 触发条件（满足任一） | 本仓例子 |
+|---|---|---|
+| **MAJOR** | 按旧文档操作会得到不同结果；或脚本参数不再兼容；或 `plugins.json` 顶层结构变化 | v2.0.0：`install.ps1` 去掉 `-PurgeTarball`、可选件移出核心（默认装 21 → 19）、新增顶层 `optional[]` |
+| **MINOR** | 向后兼容的新增：新开关、新可选件、新测试或 CI、成体系的文档新增；**判定加严**（原先通过现在会失败） | `-BootProbe`、`-LockFile`、`-IncludeOptional`、`optional/boot-suite/` |
+| **PATCH** | 只修错字、过期数字、措辞、链接，或修 bug 但不改用法与判定口径 | `37 → 32` 之类过期计数、排版 |
+
+两条硬规则：
+
+1. 只要 `verify.ps1` 的判定结果可能由 OK 变 FAIL（不增删参数），至少 MINOR。
+2. 只要按旧文档操作结果不同（装的包变少、命令报参数错），就是 MAJOR。
+
+预发布：只有「写好但未在真机跑通」才用 `vX.Y.Z-rc.N`。必须三者齐备才允许打无后缀 tag：两套测试 `RESULT: OK`、真机 `verify.ps1 -TwinProfile -BootProbe` 为 `RESULT: OK`、CI 绿。
+
+发布七步（缺一步不发）：
+
+1. `tests/manifest.Tests.ps1`、`tests/boot-probe.Tests.ps1` 均 `RESULT: OK`。
+2. 真机 `verify.ps1 -TwinProfile -BootProbe`（装可选件再加 `-IncludeOptional`）→ `RESULT: OK`。
+3. `CHANGELOG.md` 把 `## Unreleased` 改为 `## vX.Y.Z — YYYY-MM-DD`，标题下一行写 `tested-with: DSH <版本>`。
+4. 根 `README.md`「维护者 → 最近更新」与 CHANGELOG 文档表同步版本号。
+5. 提交 `chore(release): vX.Y.Z`。
+6. `git tag -a vX.Y.Z -m "vX.Y.Z: 一句话主题"` → `git push origin main --tags` → 镜像 `git push --mirror <DR/git-dr/…git>`。
+7. `gh release create vX.Y.Z --title "vX.Y.Z — 一句话主题" --notes-from-tag`；不挂二进制资产（`toolchain/offline/*` 不入库也不上传）。
+
+冻结规则：**已 push 的 tag 不许移动、重建、删除**。发错就打新 PATCH，并在 `CHANGELOG.md` 写「vX.Y.Z 作废，见 vX.Y.(Z+1)」。唯一例外：tag 未 push 且仓未公开。
+
+宿主兼容性用元数据表达，不与宿主版本号对齐：`CHANGELOG.md` 每节必写 `tested-with: DSH <版本>`（可多值），根 README「基线」行同步；宿主版本不编进 tag 名。
+## 7. 不接受
 
 - 把可选件改成默认安装、或用一次总确认代替逐项确认；
 - 为了通过检查而放宽检查、删除失败用例、伪造测试输出；
