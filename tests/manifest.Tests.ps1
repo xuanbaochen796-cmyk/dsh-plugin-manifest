@@ -31,7 +31,7 @@ foreach ($p in $pkgs) { $pkgIds += @($p.ids) }
 Check 'package ids equal mountIds set' ((($pkgIds | Sort-Object -Unique) -join ',') -eq (($ids | Sort-Object -Unique) -join ','))
 Check 'no optional id leaks into mountIds' (@($opt | ForEach-Object { $_.ids } | Where-Object { $ids -contains $_ }).Count -eq 0)
 Check 'every optional entry has risk/ids/installer/riskDoc' (@($opt | Where-Object { -not $_.risk -or -not $_.ids -or -not $_.installer -or -not $_.riskDoc }).Count -eq 0)
-Check 'every optional risk is none|high' (@($opt | Where-Object { $_.risk -notin @('none', 'high') }).Count -eq 0)
+Check 'every optional risk is none|low|high' (@($opt | Where-Object { $_.risk -notin @('none', 'low', 'high') }).Count -eq 0)
 foreach ($o in $opt) {
   Check ('optional installer exists: ' + $o.installer) (Test-Path -LiteralPath (Join-Path $root $o.installer))
   Check ('optional risk doc exists: ' + $o.riskDoc) (Test-Path -LiteralPath (Join-Path $root $o.riskDoc))
@@ -63,7 +63,16 @@ foreach ($f in @('DISCLAIMER.md', 'SECURITY.md', 'CONTRIBUTING.md', 'CHANGELOG.m
 }
 
 # no absolute user paths or obvious secrets in tracked text
-$tracked = & git -C $root ls-files
+# git is the normal source list; a ZIP checkout has no git, and $ErrorActionPreference
+# is Stop here, so an unhandled CommandNotFoundException would abort the whole suite
+$tracked = @()
+try { $tracked = @(& git -C $root ls-files 2>$null) } catch { $tracked = @() }
+if ($tracked.Count -eq 0) {
+  Write-Host '  note  git unavailable - walking the file tree instead'
+  $tracked = @(Get-ChildItem -LiteralPath $root -Recurse -File -ErrorAction SilentlyContinue |
+    ForEach-Object { $_.FullName.Substring($root.Length + 1) } |
+    Where-Object { $_ -notmatch '^(\.git|node_modules|toolchain/offline)[\\/]' -and $_ -ne 'README-For-Me.md' -and $_ -notmatch '^_脚本[\\/]' })
+}
 $bad = @()
 foreach ($rel in $tracked) {
   if ($rel -match '\.(png|jpg|jpeg|gif|webp|pdf|docx|xlsx|pptx|whl|msi|exe)$') { continue }

@@ -42,7 +42,12 @@ function Resolve-DshCli([string]$explicit) {
 function Remove-Twin([string]$dir) {
   if (-not (Test-Path -LiteralPath $dir)) { return }
   $nm = Join-Path $dir 'node_modules'
-  if (Test-Path -LiteralPath $nm) { & cmd /c ('rmdir "' + $nm + '"') | Out-Null }
+  if (Test-Path -LiteralPath $nm) {
+    & cmd /c ('rmdir "' + $nm + '"') | Out-Null
+    # fail closed: if the junction survived, -Recurse below would walk INTO it
+    # and delete the real profile's node_modules (every installed plugin)
+    if (Test-Path -LiteralPath $nm) { throw ("twin teardown aborted: could not unlink " + $nm + " - remove it by hand, nothing was deleted") }
+  }
   Remove-Item -LiteralPath $dir -Recurse -Force -ErrorAction SilentlyContinue
 }
 
@@ -99,7 +104,10 @@ try {
     Write-Warning 'profile "desktop" is owned by the Electron app and refuses to boot from the CLI; pass -TwinProfile'
   }
   & $dsh --profile $probeTarget --dump-config | Set-Content -LiteralPath $DumpPath -Encoding utf8
+  # a failed dump used to leave an empty file that only looked present
+  if ($LASTEXITCODE -ne 0) { throw "dump-config failed (exit $LASTEXITCODE) for profile $probeTarget" }
   if (-not (Test-Path -LiteralPath $DumpPath)) { throw "dump failed, no file at $DumpPath" }
+  if ((Get-Item -LiteralPath $DumpPath).Length -eq 0) { throw "dump is empty: $DumpPath" }
   $dumpText = Get-Content -LiteralPath $DumpPath -Raw
 
   # --- 2. package list (gate check) ------------------------------------------
@@ -123,8 +131,13 @@ try {
 # a count can match while a package is missing and another one is extra; a lock
 # file turns that into a per-name, per-version statement.
   $drift = @()
+  $lockProblems = @()
   if ($LockFile) {
     $lockInfo = Read-LockFile $LockFile
+    # reading the lock is not checking it: a missing, empty, duplicated or
+    # extra entry used to pass silently because only same-name drift was compared
+    $lockProblems = @(Get-LockProblems $lockInfo $expectPkgs)
+    foreach ($lp in $lockProblems) { Write-Warning ('lock: ' + $lp.Message) }
     foreach ($n in $expectPkgs) {
       $want = [string]$lockInfo.Map[$n]
       if ($want -and $installed.Contains($n) -and $installed[$n] -ne $want) {
@@ -186,7 +199,8 @@ try {
   # four separate facts, never merged into one: did the packages install, did the
   # ids mount, did the host boot cleanly, and is the whole thing acceptable.
   Write-Host ''
-  $installOk = ($missing.Count -eq 0) -and ($pkgCount -eq $expectPkgs.Count) -and ($drift.Count -eq 0)
+  $lockOk = ($lockProblems.Count -eq 0)
+  $installOk = ($missing.Count -eq 0) -and ($pkgCount -eq $expectPkgs.Count) -and ($drift.Count -eq 0) -and $lockOk
   $gateOk = ($incompat -eq 0)
   $mountOk = ($bad.Count -eq 0) -and $gateOk
   $ok = $installOk -and $mountOk
@@ -195,6 +209,7 @@ try {
   if ($extra.Count) { Write-Warning ('extra packages (not in the expected set): ' + ($extra -join ', ')) }
   foreach ($d in $drift) { Write-Warning ('version drift: ' + $d) }
   Write-Host ('install  : listed {0} (expected {1}), missing {2}, extra {3}, drift {4} -> {5}' -f $pkgCount, $expectPkgs.Count, $missing.Count, $extra.Count, $drift.Count, $(if ($installOk) { 'ok' } else { 'FAIL' }))
+  if ($LockFile) { Write-Host ('lock     : problems {0} -> {1}' -f $lockProblems.Count, $(if ($lockOk) { 'ok' } else { 'FAIL' })) } else { Write-Host 'lock     : not checked (no -LockFile)' }
   Write-Host ('mount    : ids off-spec {0}, incompatible {1} -> {2}' -f $bad.Count, $incompat, $(if ($mountOk) { 'ok' } else { 'FAIL' }))
   if ($BootProbe) {
     if ($null -eq $probe) { $probe = Get-BootProbeReport -State '' -LogText '' }

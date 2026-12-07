@@ -16,7 +16,7 @@ desktop.ini
 !/toolchain/offline/README.md
 
 # verify.ps1 -DumpPath 默认产物（本机运行时生成）
-/dump-config-after.yml
+dump-config-after.yml
 
 # mnemon 插件的运行时数据（本机运行时生成）
 /.mnemon/

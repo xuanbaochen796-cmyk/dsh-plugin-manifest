@@ -64,20 +64,28 @@ function Invoke-Py([string[]]$probe, [string]$code) {
 }
 
 function Test-Python {
+  # probe every candidate, do not stop at the first that answers: an old
+  # interpreter earlier on PATH (3.8) would otherwise hide a good one (3.13)
+  # and report a failure that a later probe would have passed
+  $best = $null
   foreach ($probe in Get-PythonProbes) {
     $ver = (Invoke-Py $probe "import sys;print('%d.%d.%d' % sys.version_info[:3])") -join ''
     if (-not $ver) { continue }
     $ver = $ver.Trim()
     $pdf = (Invoke-Py $probe 'import pypdf;print(pypdf.__version__)') -join ''
     if ($pdf) { $pdf = $pdf.Trim() } else { $pdf = '' }
-    return [pscustomobject]@{
+    $info = [pscustomobject]@{
       exe = ($probe -join ' ')
       version = $ver
       ok = ([version]$ver -ge $MinPy)
       pypdf = $pdf
       pypdfOk = ($pdf -and ([version]$pdf -ge $MinPypdf))
     }
+    if ($info.ok -and $info.pypdfOk) { return $info }
+    if ($null -eq $best) { $best = $info }
+    elseif ([version]$info.version -gt [version]$best.version) { $best = $info }
   }
+  if ($null -ne $best) { return $best }
   return [pscustomobject]@{ exe = ''; version = ''; ok = $false; pypdf = ''; pypdfOk = $false }
 }
 

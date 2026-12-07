@@ -71,7 +71,11 @@ $code = Invoke-Check
 if ($code -eq 0) { Write-Host ''; Write-Host 'nothing to install.'; exit 0 }
 
 # --- 1. PowerShell 7 ---------------------------------------------------------
-if (-not (Get-Command pwsh -ErrorAction SilentlyContinue)) {
+# presence is not enough: PowerShell 6 answers Get-Command but fails the 7.0 gate
+$pwshCmd = Get-Command pwsh -ErrorAction SilentlyContinue
+$pwshVer = ''
+if ($pwshCmd) { try { $pwshVer = ((& $pwshCmd.Source -NoProfile -Command '$PSVersionTable.PSVersion.ToString()') -join '').Trim() } catch { $pwshVer = '' } }
+if (-not ($pwshVer -and ([version]$pwshVer -ge [version]'7.0'))) {
   Write-Step 'PowerShell 7'
   $msi = Get-Or-Download $PwshMsi 'PowerShell-*-win-x64.msi' $PwshUrl
   $msiArgs = '/i "' + $msi + '" /qn /norestart ADD_PATH=1'
@@ -83,7 +87,11 @@ if (-not (Get-Command pwsh -ErrorAction SilentlyContinue)) {
 }
 
 # --- 2. Python ---------------------------------------------------------------
-if (-not (Get-Command python -ErrorAction SilentlyContinue)) {
+# same shape: a 3.8 on PATH must not stop the 3.10 installer
+$pyCmd = Get-Command python -ErrorAction SilentlyContinue
+$pyVer = ''
+if ($pyCmd) { try { $pyVer = ((& $pyCmd.Source -c "import sys;print('%d.%d.%d' % sys.version_info[:3])") -join '').Trim() } catch { $pyVer = '' } }
+if (-not ($pyVer -and ([version]$pyVer -ge [version]'3.10'))) {
   Write-Step 'Python'
   $setupExe = Get-Or-Download $PythonSetup 'python-3*-amd64.exe' $PythonUrl
   Write-Host "installer: $setupExe"
@@ -102,8 +110,10 @@ else {
 if (-not $py) {
   Write-Warning 'python is not on PATH in this process - open a NEW terminal and rerun this script'
 } else {
-  & $py -c 'import pypdf' 2>$null | Out-Null
-  if ($LASTEXITCODE -ne 0) {
+  # an installed-but-old pypdf used to print 'already present' and never upgrade
+  $pdfVer = (& $py -c 'import pypdf;print(pypdf.__version__)' 2>$null) -join ''
+  if ($pdfVer) { $pdfVer = $pdfVer.Trim() }
+  if (-not ($pdfVer -and ([version]$pdfVer -ge [version]'5.0.0'))) {
     $wheel = Find-Offline 'pypdf-*.whl'
     if ($wheel -or $Offline) {
       Write-Host "pip install --no-index --find-links $offlineDir pypdf"
@@ -112,7 +122,7 @@ if (-not $py) {
       Write-Host "pip install --upgrade pypdf  (index: $Mirror)"
       & $py -m pip install --upgrade --index-url $Mirror pypdf
     }
-  } else { Write-Host 'already present' }
+  } else { Write-Host ('already present: pypdf ' + $pdfVer) }
 }
 
 # --- 4. final state ----------------------------------------------------------
