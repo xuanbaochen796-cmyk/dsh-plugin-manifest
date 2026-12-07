@@ -11,14 +11,17 @@ param(
   [string]$Manifest = '',
   [switch]$TwinProfile,
   [switch]$IncludeOptional,
+  [string[]]$OptionalName = @(),
+  [string]$LockFile = '',
   [switch]$BootProbe,
   [int]$BootTimeout = 120
 )
 
 $ErrorActionPreference = 'Stop'
 
-# probe evaluation lives in lib/boot-probe.ps1 so it can be tested on its own
+# probe evaluation and lock parsing live in lib/ so they can be tested on their own
 . (Join-Path $PSScriptRoot 'lib/boot-probe.ps1')
+. (Join-Path $PSScriptRoot 'lib/lock.ps1')
 
 function Resolve-DshCli([string]$explicit) {
   if ($explicit) {
@@ -52,14 +55,24 @@ $manifestPath = if ($Manifest) { $Manifest } else { Join-Path $PSScriptRoot 'plu
 if (-not (Test-Path -LiteralPath $manifestPath)) { throw "manifest not found: $manifestPath" }
 $m = Get-Content -LiteralPath $manifestPath -Raw | ConvertFrom-Json
 $ids = @($m.mountIds)
-$expectPkgs = [int]$m.counts.packages
-if ($IncludeOptional) {
-  foreach ($o in @($m.optional | Where-Object { $_ })) {
-    $ids += @($o.ids)
-    $expectPkgs += 1
-  }
+$core = @($m.packages | ForEach-Object { [string]$_.name })
+$optAll = @($m.optional | Where-Object { $_ })
+
+# optional extras are opt-in one name at a time: -IncludeOptional takes all of
+# them, -OptionalName takes the ones named. Everything else stays out of scope,
+# so installing purge does not force boot-suite in just to pass verification.
+$optSel = @()
+if ($IncludeOptional) { $optSel = $optAll }
+if ($OptionalName.Count) {
+  $known = @($optAll | ForEach-Object { [string]$_.name })
+  $unknown = @($OptionalName | Where-Object { $known -notcontains $_ })
+  if ($unknown.Count) { throw ('unknown optional package(s): ' + ($unknown -join ', ') + '   known: ' + ($known -join ', ')) }
+  $optSel = @($optAll | Where-Object { $OptionalName -contains [string]$_.name })
 }
-Write-Host "manifest: $manifestPath  ($($ids.Count) ids, $expectPkgs packages, optional $(if ($IncludeOptional) { 'included' } else { 'excluded' }))"
+$expectPkgs = @($core)
+foreach ($o in $optSel) { $ids += @($o.ids); $expectPkgs += [string]$o.name }
+$optLabel = if ($optSel.Count) { 'included: ' + (($optSel | ForEach-Object { $_.name }) -join ', ') } else { 'excluded' }
+Write-Host "manifest: $manifestPath  ($($ids.Count) ids, $($expectPkgs.Count) packages, optional $optLabel)"
 
 $probeTarget = $Profile
 $twinDir = $null
@@ -92,8 +105,33 @@ try {
   # --- 2. package list (gate check) ------------------------------------------
   $listText = (& $dsh plugin --profile $Profile list 2>&1 | Out-String)
   $incompat = ([regex]::Matches($listText, 'incompatible with')).Count
-  $pkgCount = -1
-  if ($listText -match '(\d+)\s+packages') { $pkgCount = [int]$Matches[1] }
+
+# every line is "├── name@version" (or "└──"); names can be scoped, so split at
+# the last @ instead of the first one.
+  $installed = [ordered]@{}
+  foreach ($line in ($listText -split "\r?\n")) {
+    if ($line -notmatch '^\s*[├└]──\s+(.+)$') { continue }
+    $body = $Matches[1].Trim()
+    $at = $body.LastIndexOf('@')
+    if ($at -le 0) { continue }
+    $installed[$body.Substring(0, $at)] = $body.Substring($at + 1).Trim()
+  }
+  $pkgCount = $installed.Count
+  $missing = @($expectPkgs | Where-Object { -not $installed.Contains($_) })
+  $extra = @($installed.Keys | Where-Object { $expectPkgs -notcontains $_ })
+
+# a count can match while a package is missing and another one is extra; a lock
+# file turns that into a per-name, per-version statement.
+  $drift = @()
+  if ($LockFile) {
+    $lockInfo = Read-LockFile $LockFile
+    foreach ($n in $expectPkgs) {
+      $want = [string]$lockInfo.Map[$n]
+      if ($want -and $installed.Contains($n) -and $installed[$n] -ne $want) {
+        $drift += ('{0}: want {1}, got {2}' -f $n, $want, $installed[$n])
+      }
+    }
+  }
 
   # --- 3. exact mount id check -----------------------------------------------
   $bad = @()
@@ -148,12 +186,15 @@ try {
   # four separate facts, never merged into one: did the packages install, did the
   # ids mount, did the host boot cleanly, and is the whole thing acceptable.
   Write-Host ''
-  $installOk = ($pkgCount -eq $expectPkgs)
+  $installOk = ($missing.Count -eq 0) -and ($pkgCount -eq $expectPkgs.Count) -and ($drift.Count -eq 0)
   $gateOk = ($incompat -eq 0)
   $mountOk = ($bad.Count -eq 0) -and $gateOk
   $ok = $installOk -and $mountOk
 
-  Write-Host ('install  : packages listed {0} (expected {1}) -> {2}' -f $pkgCount, $expectPkgs, $(if ($installOk) { 'ok' } else { 'FAIL' }))
+  if ($missing.Count) { Write-Warning ('missing packages: ' + ($missing -join ', ')) }
+  if ($extra.Count) { Write-Warning ('extra packages (not in the expected set): ' + ($extra -join ', ')) }
+  foreach ($d in $drift) { Write-Warning ('version drift: ' + $d) }
+  Write-Host ('install  : listed {0} (expected {1}), missing {2}, extra {3}, drift {4} -> {5}' -f $pkgCount, $expectPkgs.Count, $missing.Count, $extra.Count, $drift.Count, $(if ($installOk) { 'ok' } else { 'FAIL' }))
   Write-Host ('mount    : ids off-spec {0}, incompatible {1} -> {2}' -f $bad.Count, $incompat, $(if ($mountOk) { 'ok' } else { 'FAIL' }))
   if ($BootProbe) {
     if ($null -eq $probe) { $probe = Get-BootProbeReport -State '' -LogText '' }
@@ -173,5 +214,6 @@ if ($ok) {
   exit 0
 }
 if ($bad.Count) { Write-Warning ('ids not matched exactly once: ' + ($bad -join ', ')) }
+if ($missing -and $missing.Count) { Write-Warning ('missing packages: ' + ($missing -join ', ')) }
 Write-Host 'RESULT: FAIL'
 exit 1
