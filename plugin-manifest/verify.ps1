@@ -1,6 +1,9 @@
 # verify.ps1 - assert every expected mount id appears exactly once in --dump-config
 # usage: pwsh -NoProfile -File verify.ps1 -Profile desktop -TwinProfile        (desktop app)
 #        pwsh -NoProfile -File verify.ps1 -Profile <P>                          (web profile)
+#        add -BootProbe to also boot the profile headless and fail on import errors;
+#        with -TwinProfile the probe boots the twin, because the Electron app owns
+#        the real desktop profile and refuses to let a CLI boot it.
 param(
   [string]$Profile = 'desktop',
   [string]$DshCli = '',
@@ -13,6 +16,9 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
+
+# probe evaluation lives in lib/boot-probe.ps1 so it can be tested on its own
+. (Join-Path $PSScriptRoot 'lib/boot-probe.ps1')
 
 function Resolve-DshCli([string]$explicit) {
   if ($explicit) {
@@ -27,6 +33,14 @@ function Resolve-DshCli([string]$explicit) {
     if ($hit) { return $hit.FullName }
   }
   throw 'dsh CLI not found. Pass -DshCli <full path to dsh.cmd>.'
+}
+
+# remove a twin profile without ever recursing through its node_modules junction
+function Remove-Twin([string]$dir) {
+  if (-not (Test-Path -LiteralPath $dir)) { return }
+  $nm = Join-Path $dir 'node_modules'
+  if (Test-Path -LiteralPath $nm) { & cmd /c ('rmdir "' + $nm + '"') | Out-Null }
+  Remove-Item -LiteralPath $dir -Recurse -Force -ErrorAction SilentlyContinue
 }
 
 $dsh = Resolve-DshCli $DshCli
@@ -47,101 +61,113 @@ if ($IncludeOptional) {
 }
 Write-Host "manifest: $manifestPath  ($($ids.Count) ids, $expectPkgs packages, optional $(if ($IncludeOptional) { 'included' } else { 'excluded' }))"
 
-# --- 1. dump the effective tree ----------------------------------------------
-if ($TwinProfile) {
-  $twinName = "$Profile-verify"
-  $twinDir = Join-Path (Join-Path $dshHome 'profiles') $twinName
-  Write-Host "twin profile: $twinDir"
-  New-Item -ItemType Directory -Path $twinDir -Force | Out-Null
-  foreach ($n in @('package.json', 'pnpm-workspace.yaml', 'pnpm-lock.yaml', 'cordis.patch.yml', 'cordis.yml')) {
-    $src = Join-Path $profDir $n
-    if (Test-Path -LiteralPath $src) { Copy-Item -LiteralPath $src -Destination (Join-Path $twinDir $n) -Force }
-  }
-  $nmSrc = Join-Path $profDir 'node_modules'
-  $nmDst = Join-Path $twinDir 'node_modules'
-  if ((Test-Path -LiteralPath $nmSrc) -and -not (Test-Path -LiteralPath $nmDst)) {
-    New-Item -ItemType Junction -Path $nmDst -Target $nmSrc | Out-Null
-  }
-  try {
-    & $dsh --profile $twinName --dump-config | Set-Content -LiteralPath $DumpPath -Encoding utf8
-  }
-  finally {
-    if (Test-Path -LiteralPath $nmDst) { & cmd /c ('rmdir "' + $nmDst + '"') | Out-Null }
-    Remove-Item -LiteralPath $twinDir -Recurse -Force -ErrorAction SilentlyContinue
-  }
-} else {
-  & $dsh --profile $Profile --dump-config | Set-Content -LiteralPath $DumpPath -Encoding utf8
-}
-if (-not (Test-Path -LiteralPath $DumpPath)) { throw "dump failed, no file at $DumpPath" }
-$dumpText = Get-Content -LiteralPath $DumpPath -Raw
+$probeTarget = $Profile
+$twinDir = $null
 
-# --- 2. package list (gate check) --------------------------------------------
-$listText = (& $dsh plugin --profile $Profile list 2>&1 | Out-String)
-$incompat = ([regex]::Matches($listText, 'incompatible with')).Count
-$pkgCount = -1
-if ($listText -match '(\d+)\s+packages') { $pkgCount = [int]$Matches[1] }
-
-# --- 3. exact mount id check -------------------------------------------------
-$bad = @()
-Write-Host ''
-Write-Host ('{0,-34} {1}' -f 'mount id', 'count')
-foreach ($id in $ids) {
-  $pat = '^\s*- id: ' + [regex]::Escape($id) + '\s*$'
-  $n = ([regex]::Matches($dumpText, $pat, [System.Text.RegularExpressions.RegexOptions]::Multiline)).Count
-  Write-Host ('{0,-34} {1}' -f $id, $n)
-  if ($n -ne 1) { $bad += ('{0}={1}' -f $id, $n) }
-}
-
-# --- 3b. optional boot probe: entries that mount but fail to import -----------
-# dump-config only composes the tree; it never imports a plugin, so a package
-# whose entry crashes on import still shows up as a healthy id. Boot the profile
-# headless, watch the activation report, then kill it.
-$activation = -1
-if ($BootProbe) {
-  $stamp = [guid]::NewGuid().ToString('N')
-  $bootOut = Join-Path $env:TEMP "dsh-boot-$stamp.out.log"
-  $bootErr = Join-Path $env:TEMP "dsh-boot-$stamp.err.log"
-  $wrapper = Join-Path $env:TEMP "dsh-boot-$stamp.cmd"
-  $bootLine = '@"' + $dsh + '" --profile ' + $Profile + ' --host 127.0.0.1 --port 0 --no-open'
-  Set-Content -LiteralPath $wrapper -Value $bootLine -Encoding ASCII
-  Write-Host ''
-  Write-Host 'boot probe: loading the profile headless (checks runtime imports) ...'
-  $proc = Start-Process -FilePath $env:ComSpec -ArgumentList @('/c', $wrapper) -RedirectStandardOutput $bootOut -RedirectStandardError $bootErr -PassThru -WindowStyle Hidden
-  $deadline = (Get-Date).AddSeconds($BootTimeout)
-  $state = 'timeout'
-  while ((Get-Date) -lt $deadline) {
-    Start-Sleep -Milliseconds 400
-    if ($proc.HasExited) { $state = 'exited'; break }
-    foreach ($f in @($bootOut, $bootErr)) {
-      if ((Test-Path -LiteralPath $f) -and (Select-String -LiteralPath $f -Pattern 'dsh web: http' -Quiet -ErrorAction SilentlyContinue)) { $state = 'ready'; break }
+try {
+  # --- 1. dump the effective tree (through a twin when the app owns the profile)
+  if ($TwinProfile) {
+    $probeTarget = "$Profile-verify"
+    $twinDir = Join-Path (Join-Path $dshHome 'profiles') $probeTarget
+    Write-Host "twin profile: $twinDir"
+    Remove-Twin $twinDir
+    New-Item -ItemType Directory -Path $twinDir -Force | Out-Null
+    foreach ($n in @('package.json', 'pnpm-workspace.yaml', 'pnpm-lock.yaml', 'cordis.patch.yml', 'cordis.yml')) {
+      $src = Join-Path $profDir $n
+      if (Test-Path -LiteralPath $src) { Copy-Item -LiteralPath $src -Destination (Join-Path $twinDir $n) -Force }
     }
-    if ($state -eq 'ready') { break }
+    $nmSrc = Join-Path $profDir 'node_modules'
+    $nmDst = Join-Path $twinDir 'node_modules'
+    if ((Test-Path -LiteralPath $nmSrc) -and -not (Test-Path -LiteralPath $nmDst)) {
+      New-Item -ItemType Junction -Path $nmDst -Target $nmSrc | Out-Null
+    }
   }
-  Start-Sleep -Seconds 3
-  if (-not $proc.HasExited) { & taskkill /PID $proc.Id /T /F 2>$null | Out-Null }
-  $bootText = ''
-  foreach ($f in @($bootOut, $bootErr)) {
-    if (Test-Path -LiteralPath $f) { $bootText += (Get-Content -LiteralPath $f -Raw -ErrorAction SilentlyContinue) + "`n" }
+  if ($BootProbe -and -not $TwinProfile -and $Profile -eq 'desktop') {
+    Write-Warning 'profile "desktop" is owned by the Electron app and refuses to boot from the CLI; pass -TwinProfile'
   }
-  $activation = ([regex]::Matches($bootText, 'did not activate')).Count
-  $importFail = ([regex]::Matches($bootText, 'failed to import')).Count
-  Write-Host ('boot probe      : {0}' -f $state)
-  if ($importFail -gt 0) {
-    foreach ($line in ($bootText -split "`r?`n" | Where-Object { $_ -match 'failed to import' } | Select-Object -First 3)) { Write-Warning $line.Trim() }
+  & $dsh --profile $probeTarget --dump-config | Set-Content -LiteralPath $DumpPath -Encoding utf8
+  if (-not (Test-Path -LiteralPath $DumpPath)) { throw "dump failed, no file at $DumpPath" }
+  $dumpText = Get-Content -LiteralPath $DumpPath -Raw
+
+  # --- 2. package list (gate check) ------------------------------------------
+  $listText = (& $dsh plugin --profile $Profile list 2>&1 | Out-String)
+  $incompat = ([regex]::Matches($listText, 'incompatible with')).Count
+  $pkgCount = -1
+  if ($listText -match '(\d+)\s+packages') { $pkgCount = [int]$Matches[1] }
+
+  # --- 3. exact mount id check -----------------------------------------------
+  $bad = @()
+  Write-Host ''
+  Write-Host ('{0,-34} {1}' -f 'mount id', 'count')
+  foreach ($id in $ids) {
+    $pat = '^\s*- id: ' + [regex]::Escape($id) + '\s*$'
+    $n = ([regex]::Matches($dumpText, $pat, [System.Text.RegularExpressions.RegexOptions]::Multiline)).Count
+    Write-Host ('{0,-34} {1}' -f $id, $n)
+    if ($n -ne 1) { $bad += ('{0}={1}' -f $id, $n) }
   }
-  foreach ($f in @($bootOut, $bootErr, $wrapper)) { Remove-Item -LiteralPath $f -Force -ErrorAction SilentlyContinue }
+
+  # --- 3b. optional boot probe: entries that mount but fail to import --------
+  # dump-config only composes the tree; it never imports a plugin, so a package
+  # whose entry crashes on import still shows up as a healthy id. Boot the target
+  # profile headless, watch the activation report, then kill it.
+  $probe = $null
+  if ($BootProbe) {
+    $stamp = [guid]::NewGuid().ToString('N')
+    $bootOut = Join-Path $env:TEMP "dsh-boot-$stamp.out.log"
+    $bootErr = Join-Path $env:TEMP "dsh-boot-$stamp.err.log"
+    $wrapper = Join-Path $env:TEMP "dsh-boot-$stamp.cmd"
+    $bootLine = '@"' + $dsh + '" --profile ' + $probeTarget + ' --host 127.0.0.1 --port 0 --no-open'
+    Set-Content -LiteralPath $wrapper -Value $bootLine -Encoding ASCII
+    Write-Host ''
+    Write-Host "boot probe: loading '$probeTarget' headless (checks runtime imports) ..."
+    $proc = Start-Process -FilePath $env:ComSpec -ArgumentList @('/c', $wrapper) -RedirectStandardOutput $bootOut -RedirectStandardError $bootErr -PassThru -WindowStyle Hidden
+    $deadline = (Get-Date).AddSeconds($BootTimeout)
+    $state = 'timeout'
+    while ((Get-Date) -lt $deadline) {
+      Start-Sleep -Milliseconds 400
+      if ($proc.HasExited) { $state = 'exited'; break }
+      foreach ($f in @($bootOut, $bootErr)) {
+        if ((Test-Path -LiteralPath $f) -and (Select-String -LiteralPath $f -Pattern 'dsh web: http' -Quiet -ErrorAction SilentlyContinue)) { $state = 'ready'; break }
+      }
+      if ($state -eq 'ready') { break }
+    }
+    Start-Sleep -Seconds 3
+    if (-not $proc.HasExited) { & taskkill /PID $proc.Id /T /F 2>$null | Out-Null }
+    $bootText = ''
+    foreach ($f in @($bootOut, $bootErr)) {
+      if (Test-Path -LiteralPath $f) { $bootText += (Get-Content -LiteralPath $f -Raw -ErrorAction SilentlyContinue) + "`n" }
+    }
+    $probe = Get-BootProbeReport -State $state -LogText $bootText
+    Write-Host ('boot probe      : {0}  (expected ready)' -f $state)
+    foreach ($line in $probe.FailLines) { Write-Warning $line }
+    foreach ($p in $probe.Problems) { Write-Warning ('boot probe: ' + $p) }
+    foreach ($f in @($bootOut, $bootErr, $wrapper)) { Remove-Item -LiteralPath $f -Force -ErrorAction SilentlyContinue }
+  }
+
+  # --- 4. verdict ------------------------------------------------------------
+  # four separate facts, never merged into one: did the packages install, did the
+  # ids mount, did the host boot cleanly, and is the whole thing acceptable.
+  Write-Host ''
+  $installOk = ($pkgCount -eq $expectPkgs)
+  $gateOk = ($incompat -eq 0)
+  $mountOk = ($bad.Count -eq 0) -and $gateOk
+  $ok = $installOk -and $mountOk
+
+  Write-Host ('install  : packages listed {0} (expected {1}) -> {2}' -f $pkgCount, $expectPkgs, $(if ($installOk) { 'ok' } else { 'FAIL' }))
+  Write-Host ('mount    : ids off-spec {0}, incompatible {1} -> {2}' -f $bad.Count, $incompat, $(if ($mountOk) { 'ok' } else { 'FAIL' }))
+  if ($BootProbe) {
+    if ($null -eq $probe) { $probe = Get-BootProbeReport -State '' -LogText '' }
+    Write-Host ('boot     : state {0}, activation {1}, import failures {2}, unresolved bundles {3} -> {4}' -f $probe.State, $probe.Activation, $probe.ImportFail, $probe.BundleResolve, $(if ($probe.Passed) { 'ok' } else { 'FAIL' }))
+    $ok = ($ok -and $probe.Passed)
+  } else {
+    Write-Host 'boot     : probe not run (-BootProbe off) -> not checked'
+  }
+  Write-Host ('overall  : {0}' -f $(if ($ok) { 'OK' } else { 'FAIL' }))
+}
+finally {
+  if ($twinDir) { Remove-Twin $twinDir }
 }
 
-# --- 4. verdict --------------------------------------------------------------
-Write-Host ''
-Write-Host ('packages listed : {0}  (expected {1})' -f $pkgCount, $expectPkgs)
-Write-Host ('incompatible    : {0}  (expected 0)' -f $incompat)
-Write-Host ('ids off-spec    : {0}  (expected 0)' -f $bad.Count)
-$ok = ($bad.Count -eq 0 -and $incompat -eq 0 -and $pkgCount -eq $expectPkgs)
-if ($BootProbe) {
-  Write-Host ('activation      : {0}  (expected 0)' -f $activation)
-  $ok = ($ok -and $activation -eq 0)
-}
 if ($ok) {
   Write-Host 'RESULT: OK'
   exit 0
