@@ -39,7 +39,6 @@ function Get-BootProbeReport {
     $problems += ('entries that did not activate: {0} (expected {1})' -f $activation, $ExpectedActivation)
   }
   if ($importFail -gt 0) { $problems += ('import failures: {0}' -f $importFail) }
-  if ($importFail -gt 0) { $problems += ('import failures: {0}' -f $importFail) }
   if ($bundleResolve -gt 0) { $problems += ('unresolved profile bundles: {0}' -f $bundleResolve) }
 
   $failLines = @(
