@@ -1,0 +1,51 @@
+name: 安装或验收问题
+description: 装不上、验不过、装上之后宿主起不来
+title: '[install] '
+labels: ['install']
+body:
+  - type: markdown
+    attributes:
+      value: |
+        提交前请先跑过 `toolchain/check-toolchain.ps1` 与 `plugin-manifest/verify.ps1`，并把输出贴进来。
+        请不要粘贴凭据、token、个人数据或完整的主机用户名路径。
+  - type: input
+    id: dsh-version
+    attributes:
+      label: DSH 版本
+      description: '`dsh --version` 的输出'
+    validations:
+      required: true
+  - type: input
+    id: env
+    attributes:
+      label: 环境
+      description: Windows 版本、PowerShell 版本（`$PSVersionTable.PSVersion`）、profile 名
+    validations:
+      required: true
+  - type: textarea
+    id: command
+    attributes:
+      label: 执行的命令
+      description: 原样贴出，不要把路径替换成「路径」
+    validations:
+      required: true
+  - type: textarea
+    id: output
+    attributes:
+      label: 输出（含 verify 的四行判定）
+      render: text
+    validations:
+      required: true
+  - type: dropdown
+    id: stage
+    attributes:
+      label: 卡在哪一步
+      options:
+        - 依赖体检（check-toolchain）
+        - 安装（install.ps1）
+        - 验收（verify.ps1，不带 -BootProbe）
+        - 启动探针（verify.ps1 -BootProbe）
+        - 可选件（optional/）
+        - 其它
+    validations:
+      required: true

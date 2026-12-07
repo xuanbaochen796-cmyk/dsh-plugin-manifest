@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: 安全漏洞（私密报告）
+    url: https://github.com/xuanbaochen796-cmyk/dsh-plugin-manifest/security/advisories/new
+    about: 请优先用私密渠道报告可利用的漏洞，不要在 Issue 里贴细节。
+  - name: 使用与故障排查
+    url: https://github.com/xuanbaochen796-cmyk/dsh-plugin-manifest/blob/main/docs/troubleshooting.md
+    about: '先看 troubleshooting，再看 compat 矩阵。'
