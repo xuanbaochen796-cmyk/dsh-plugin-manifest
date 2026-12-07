@@ -1,0 +1,24 @@
+# host-compat.ps1 - decide whether a DSH host version is safe for this package set
+# verified     = the set was installed and verify.ps1 passed on this host;
+# incompatible = at least one package is known to break there (install needs -AllowIncompatibleHost);
+# untested     = no data: install with a warning, then run verify.ps1 -BootProbe.
+
+$script:VerifiedHosts = @("0.2.2-rc.5")
+
+$script:IncompatibleHosts = [ordered]@{
+  "0.2.3-alpha.4" = "dsh-better-sidebar cannot import (@deepseek-ai/dsh-session no longer exports ./surface) and dsh-ops is blocked by its engines range"
+}
+
+function Get-HostCompat([string]$Version) {
+  $v = if ($Version) { $Version.Trim() } else { "" }
+  if (-not $v) {
+    return [pscustomobject]@{ Version = ""; Status = "untested"; Reason = "host version could not be read" }
+  }
+  if ($script:IncompatibleHosts.Contains($v)) {
+    return [pscustomobject]@{ Version = $v; Status = "incompatible"; Reason = [string]$script:IncompatibleHosts[$v] }
+  }
+  if ($script:VerifiedHosts -contains $v) {
+    return [pscustomobject]@{ Version = $v; Status = "verified"; Reason = "install + verify passed on this host" }
+  }
+  return [pscustomobject]@{ Version = $v; Status = "untested"; Reason = "no verification data for this host" }
+}

@@ -74,6 +74,51 @@ foreach ($rel in $tracked) {
 }
 Check 'no absolute user paths / api keys in tracked files' ($bad.Count -eq 0) ($bad -join '; ')
 
+# lib helpers: a lock file must cover the whole core set, and host versions must
+# resolve to exactly one of verified / incompatible / untested
+. (Join-Path $root 'plugin-manifest/lib/lock.ps1')
+. (Join-Path $root 'plugin-manifest/lib/host-compat.ps1')
+$names = @($pkgs | ForEach-Object { [string]$_.name })
+$tmp = Join-Path ([System.IO.Path]::GetTempPath()) ('lock-' + [guid]::NewGuid().ToString('N') + '.json')
+
+$full = [ordered]@{ packages = [ordered]@{} }
+foreach ($n in $names) { $full.packages[$n] = '1.0.0' }
+$full | ConvertTo-Json -Depth 5 | Set-Content -LiteralPath $tmp -Encoding utf8
+$good = Read-LockFile $tmp
+Check 'complete lock has no problems' (@(Get-LockProblems $good $names).Count -eq 0)
+
+$partial = [ordered]@{ packages = [ordered]@{} }
+for ($i = 1; $i -lt $names.Count; $i++) { $partial.packages[$names[$i]] = '1.0.0' }
+$partial.packages['not-a-plugin'] = '2.0.0'
+$partial.packages[$names[1]] = ''
+$partial | ConvertTo-Json -Depth 5 | Set-Content -LiteralPath $tmp -Encoding utf8
+$badLock = Read-LockFile $tmp
+$bp = @(Get-LockProblems $badLock $names)
+Check 'lock: missing entry reported' (@($bp | Where-Object { $_.Kind -eq 'missing' }).Count -eq 1)
+Check 'lock: empty version reported' (@($bp | Where-Object { $_.Kind -eq 'empty' }).Count -eq 1)
+Check 'lock: extra entry reported' (@($bp | Where-Object { $_.Kind -eq 'extra' }).Count -eq 1)
+
+$arr = [ordered]@{ packages = @() }
+foreach ($n in $names) { $arr.packages += [ordered]@{ name = $n; version = '1.0.0' } }
+$arr.packages += [ordered]@{ name = $names[0]; version = '1.0.0' }
+$arr | ConvertTo-Json -Depth 5 | Set-Content -LiteralPath $tmp -Encoding utf8
+$dupLock = Read-LockFile $tmp
+Check 'lock: duplicate entry reported' (@(Get-LockProblems $dupLock $names | Where-Object { $_.Kind -eq 'duplicate' }).Count -eq 1)
+Remove-Item -LiteralPath $tmp -Force -ErrorAction SilentlyContinue
+
+Check 'host compat: verified host' ((Get-HostCompat '0.2.2-rc.5').Status -eq 'verified')
+Check 'host compat: known-incompatible host' ((Get-HostCompat '0.2.3-alpha.4').Status -eq 'incompatible')
+Check 'host compat: unknown host is untested' ((Get-HostCompat '9.9.9').Status -eq 'untested')
+Check 'host compat: empty version is untested' ((Get-HostCompat '').Status -eq 'untested')
+
+# the gates must actually be wired into the scripts, not only into lib/
+$vf = Read-Text 'plugin-manifest/verify.ps1'
+Check 'verify.ps1 compares names and versions' ($vf -match 'missing packages' -and $vf -match 'version drift')
+Check 'verify.ps1 supports -OptionalName' ($vf -match '\[string\[\]\]\$OptionalName')
+$inf = Read-Text 'plugin-manifest/install.ps1'
+Check 'install.ps1 refuses incomplete locks' ($inf -match 'does not cover the core set')
+Check 'install.ps1 gates the host version' ($inf -match 'Get-HostCompat' -and $inf -match 'AllowIncompatibleHost')
+Check 'install.ps1 snapshot records direct-dependency scope' ($inf -match 'locksTransitiveDependencies')
 Write-Host ''
 if ($script:fail) { Write-Host ('RESULT: FAIL ({0})' -f $script:fail); exit 1 }
 Write-Host 'RESULT: OK'
