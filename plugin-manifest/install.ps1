@@ -1,6 +1,8 @@
 # install.ps1 - install the DSH third-party plugin set (19 packages)
 # default mode = latest compatible version (dynamic); pass -LockFile to pin the
-# exact versions recorded by an earlier run's install-snapshot.json
+# exact versions recorded by an earlier run's install-snapshot.json. A lock file
+# must cover every core package: missing, extra, empty or duplicate entries abort
+# the run before anything is installed. The host version is gated the same way.
 # optional extras live in ../optional/ and are NOT part of this set:
 #   ../optional/boot-suite  (no risk, cosmetic)   ../optional/purge  (risky, needs -IAcceptRisk)
 # usage: pwsh -NoProfile -File install.ps1 -Profile desktop -DshCli '<path to dsh.cmd>'
@@ -10,10 +12,16 @@ param(
   [string]$Registry = 'https://registry.npmmirror.com/',
   [string]$BackupRoot = '',
   [string]$LockFile = '',
-  [string]$SnapshotPath = ''
+  [string]$SnapshotPath = '',
+  [switch]$AllowIncompatibleHost
 )
 
 $ErrorActionPreference = 'Stop'
+
+# lock parsing/validation and the host-version matrix are dot-sourced so the tests
+# can exercise them without touching a profile
+. (Join-Path $PSScriptRoot 'lib/lock.ps1')
+. (Join-Path $PSScriptRoot 'lib/host-compat.ps1')
 
 function Resolve-DshCli([string]$explicit) {
   if ($explicit) {
@@ -30,24 +38,29 @@ function Resolve-DshCli([string]$explicit) {
   throw 'dsh CLI not found. Pass -DshCli <full path to dsh.cmd>.'
 }
 
-# accepts either { "packages": [ { "name": ..., "version": ... } ] } (this script's snapshot)
-# or { "packages": { "<name>": "<version>" } } (hand-written lock)
-function Read-Lock([string]$p) {
-  if (-not $p) { return @{} }
-  if (-not (Test-Path -LiteralPath $p)) { throw "lock file not found: $p" }
-  $o = Get-Content -LiteralPath $p -Raw | ConvertFrom-Json
-  $map = @{}
-  if ($null -ne $o.packages) {
-    if ($o.packages -is [System.Array]) {
-      foreach ($e in $o.packages) { if ($e.name) { $map[[string]$e.name] = [string]$e.version } }
-    } else {
-      foreach ($kv in $o.packages.PSObject.Properties) { $map[[string]$kv.Name] = [string]$kv.Value }
-    }
-  }
-  return $map
-}
+# lock parsing (array or object form) lives in lib/lock.ps1; it is validated
+# against $pkgs below, before the first package is touched.
 
 $dsh = Resolve-DshCli $DshCli
+
+# --- 0. host gate -----------------------------------------------------------
+# installing 19 packages onto a host where one of them cannot even import wastes
+# a backup and a full install run; refuse up front, and say what is known.
+$dshVer = ''
+try { $dshVer = [string](& $dsh --version 2>$null | Select-Object -First 1) } catch { $dshVer = '' }
+$dshVer = $dshVer.Trim()
+$compat = Get-HostCompat $dshVer
+Write-Host ('host    : DSH {0}  ({1})' -f $(if ($dshVer) { $dshVer } else { 'unknown' }), $compat.Status)
+if ($compat.Status -eq 'incompatible') {
+  if ($AllowIncompatibleHost) {
+    Write-Warning ('known-incompatible host: ' + $compat.Reason)
+  } else {
+    throw ('dsh {0} is a known-incompatible host: {1}. Pass -AllowIncompatibleHost to install anyway.' -f $dshVer, $compat.Reason)
+  }
+} elseif ($compat.Status -eq 'untested') {
+  Write-Warning ('dsh {0} has not been verified with this package set; run verify.ps1 -BootProbe afterwards' -f $(if ($dshVer) { $dshVer } else { '(unknown)' }))
+}
+
 $dshHome = if ($env:DSH_HOME) { $env:DSH_HOME } else { Join-Path $env:USERPROFILE '.dsh' }
 $profDir = Join-Path (Join-Path $dshHome 'profiles') $Profile
 if (-not (Test-Path -LiteralPath $profDir)) {
@@ -56,17 +69,9 @@ if (-not (Test-Path -LiteralPath $profDir)) {
 Write-Host "dsh CLI : $dsh"
 Write-Host "profile : $Profile  ($profDir)"
 
-# --- 1. rollback point --------------------------------------------------------
-$ts = Get-Date -Format 'yyyyMMdd-HHmmss'
-$bk = if ($BackupRoot) { Join-Path $BackupRoot ("backup-$Profile-$ts") } else { Join-Path (Join-Path $dshHome 'profiles') (".backup-$Profile-$ts") }
-New-Item -ItemType Directory -Path $bk -Force | Out-Null
-foreach ($n in @('package.json', 'pnpm-lock.yaml', 'pnpm-workspace.yaml', 'cordis.patch.yml', 'cordis.yml')) {
-  $src = Join-Path $profDir $n
-  if (Test-Path -LiteralPath $src) { Copy-Item -LiteralPath $src -Destination (Join-Path $bk $n) -Force }
-}
-Write-Host "backup  : $bk"
-
-# --- 2. install (names only, no versions) -------------------------------------
+# --- 1. package set and lock validation ---------------------------------------
+# everything is checked before a backup directory or a single package is written:
+# a bad lock or an unsupported host should leave no trace on the profile.
 $pkgs = @(
   'dsh-whale-widget',
   'dshmarket',
@@ -92,19 +97,36 @@ $pkgs = @(
 $lock = @{}
 $mode = 'latest'
 if ($LockFile) {
-  $lock = Read-Lock $LockFile
+  $lockInfo = Read-LockFile $LockFile
+  $lock = $lockInfo.Map
+  $problems = @(Get-LockProblems $lockInfo $pkgs)
+  if ($problems.Count) {
+    foreach ($x in $problems) { Write-Host ('lock    : ' + $x.Message) }
+    throw ('lock file does not cover the core set ({0} problem(s)): {1}. Fix the file or drop -LockFile.' -f $problems.Count, $LockFile)
+  }
   $mode = 'locked'
-  Write-Host "lock    : $LockFile  ($($lock.Count) pinned packages)"
+  Write-Host "lock    : $LockFile  ($($lock.Count) pinned packages, complete)"
 }
 
+# --- 2. rollback point --------------------------------------------------------
+$ts = Get-Date -Format 'yyyyMMdd-HHmmss'
+$bk = if ($BackupRoot) { Join-Path $BackupRoot ("backup-$Profile-$ts") } else { Join-Path (Join-Path $dshHome 'profiles') (".backup-$Profile-$ts") }
+New-Item -ItemType Directory -Path $bk -Force | Out-Null
+foreach ($n in @('package.json', 'pnpm-lock.yaml', 'pnpm-workspace.yaml', 'cordis.patch.yml', 'cordis.yml')) {
+  $src = Join-Path $profDir $n
+  if (Test-Path -LiteralPath $src) { Copy-Item -LiteralPath $src -Destination (Join-Path $bk $n) -Force }
+}
+Write-Host "backup  : $bk"
+
+# --- 3. install (names only, no versions) -------------------------------------
 $regArg = @()
 if ($Registry) { $regArg = @("--registry=$Registry") }
 
 $failed = @()
 for ($i = 0; $i -lt $pkgs.Count; $i++) {
   $p = $pkgs[$i]
-  $spec = $p
-  if ($lock.ContainsKey($p) -and $lock[$p]) { $spec = ('{0}@{1}' -f $p, $lock[$p]) }
+  # validated above: in locked mode every package has a non-empty pin
+  $spec = if ($mode -eq 'locked') { ('{0}@{1}' -f $p, $lock[$p]) } else { $p }
   $tag = '[{0}/{1}] {2}' -f ($i + 1), $pkgs.Count, $spec
   Write-Host "$tag  installing ..."
   & $dsh plugin --profile $Profile add $spec @regArg
@@ -114,7 +136,7 @@ for ($i = 0; $i -lt $pkgs.Count; $i++) {
   }
 }
 
-# --- 3. result snapshot -------------------------------------------------------
+# --- 4. result snapshot -------------------------------------------------------
 # records what is actually installed, not what was requested: a dynamic install
 # can resolve to a different version next time, and that difference is the only
 # way to reproduce this machine later.
@@ -127,21 +149,25 @@ foreach ($p in $pkgs) {
   }
   $entries += [ordered]@{ name = $p; version = $ver; installed = ($null -ne $ver) }
 }
-$dshVer = ''
-try { $dshVer = [string](& $dsh --version 2>$null | Select-Object -First 1) } catch { $dshVer = '' }
+# $dshVer was captured by the host gate, before anything was installed
 $snapPath = if ($SnapshotPath) { $SnapshotPath } else { Join-Path $bk 'install-snapshot.json' }
 $snap = [ordered]@{
   profile     = $Profile
   mode        = $mode
   registry    = $Registry
-  dshVersion  = $dshVer.Trim()
+  dshVersion  = $dshVer
+  hostCompat  = $compat.Status
+  lockFile    = $(if ($LockFile) { (Resolve-Path -LiteralPath $LockFile).Path } else { '' })
+  # the snapshot records direct dependencies only: pnpm's transitive tree is not
+  # reproduced here, so a locked reinstall is reproducible, not bit-identical
+  locksTransitiveDependencies = $false
   generatedAt = (Get-Date).ToString('o')
   packages    = $entries
 }
 $snap | ConvertTo-Json -Depth 6 | Set-Content -LiteralPath $snapPath -Encoding utf8
 Write-Host "snapshot: $snapPath"
 
-# --- 3b. locked mode: the result must match the lock --------------------------
+# --- 4b. locked mode: the result must match the lock --------------------------
 $drift = @()
 if ($mode -eq 'locked') {
   foreach ($e in $entries) {
@@ -151,10 +177,11 @@ if ($mode -eq 'locked') {
   foreach ($d in $drift) { Write-Warning ('version drift: ' + $d) }
 }
 
-# --- 4. summary ---------------------------------------------------------------
+# --- 5. summary ---------------------------------------------------------------
 Write-Host ''
 Write-Host '=== summary ==='
 Write-Host ('mode      : {0}' -f $mode)
+Write-Host ('host      : DSH {0} ({1})' -f $(if ($dshVer) { $dshVer } else { 'unknown' }), $compat.Status)
 Write-Host ('requested : {0}' -f $pkgs.Count)
 Write-Host ('failed    : {0}' -f ($(if ($failed.Count) { $failed -join ', ' } else { 'none' })))
 if ($mode -eq 'locked') { Write-Host ('drift     : {0}' -f ($(if ($drift.Count) { $drift.Count } else { 'none' }))) }
@@ -165,7 +192,9 @@ Write-Host ''
 Write-Host 'next steps'
 Write-Host '  1. restart the host: desktop app = quit and start the app again; web profile = restart dsh web'
 Write-Host '  2. dsh-univer-office: point it at a real Chrome (see README, section univer)'
-Write-Host '  3. run verify.ps1 (desktop app: add -TwinProfile and -BootProbe), expect 19 packages and 31 mount ids'
+Write-Host '  3. run verify.ps1 (desktop app: add -TwinProfile and -BootProbe), expect 19 packages and 31 mount ids' 
+Write-Host '     optional extras installed? add -IncludeOptional (21 packages) or -OptionalName <pkg>' 
+Write-Host '     pinned install? pass -LockFile <the lock file> to verify.ps1 to flag version drift'
 Write-Host '  4. optional extras are NOT installed here - see ../optional/README.md (boot-suite: no risk; purge: risky)'
 Write-Host '  5. reuse the snapshot next time: -LockFile <the install-snapshot.json printed above>'
 if ($failed.Count) { exit 1 }
