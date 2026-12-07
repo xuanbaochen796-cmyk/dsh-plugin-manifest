@@ -1,4 +1,4 @@
-# optional/boot-suite — 开机动画（无风险可选件）
+# optional/boot-suite — 开机动画（低风险可选件）
 
 `dsh-boot-suite`：桌面 App 启动时的两幕动画（暖白／鲸鱼娘扫描睁眼）、可换聊天背景与循环视频、内置 iframe 启动模板「全景大肥鱼-含彩蛋版」。
 
@@ -22,7 +22,7 @@
 
 ```powershell
 pwsh -NoProfile -File .\optional\boot-suite\install.ps1 -Profile desktop -DshCli '<path to dsh.cmd>'
-pwsh -NoProfile -File .\plugin-manifest\verify.ps1 -Profile desktop -TwinProfile -DshCli '<path to dsh.cmd>' -IncludeOptional
+pwsh -NoProfile -File .\plugin-manifest\verify.ps1 -Profile desktop -TwinProfile -DshCli '<path to dsh.cmd>' -OptionalName dsh-boot-suite
 & '<path to dsh.cmd>' plugin --profile desktop remove dsh-boot-suite
 ```
 

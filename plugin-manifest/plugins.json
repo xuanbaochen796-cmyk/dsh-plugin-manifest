@@ -15,7 +15,7 @@
     "enabled": 29,
     "disabled": 2
   },
-  "versionPolicy": "安装命令只写包名，不写版本；装时取与当前宿主匹配的最新发布版。",
+  "versionPolicy": "安装命令只写包名，不写版本；装时取注册表当时的最新发布版，装完由宿主门禁验证兼容性。",
   "packages": [
     {
       "i": 1,
@@ -236,7 +236,7 @@
       "installer": "optional/boot-suite/install.ps1",
       "riskDoc": "optional/boot-suite/README.md",
       "note": "安全但非必需：装不装只看你要不要开机动画；只在桌面 App 窗口显示，不碰宿主指令层。",
-      "risk": "none"
+      "risk": "low"
     }
   ],
   "mountIds": [

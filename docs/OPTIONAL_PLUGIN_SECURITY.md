@@ -33,7 +33,7 @@
 
 ---
 
-## 1. `dsh-boot-suite`（risk: none）
+## 1. `dsh-boot-suite`（risk: low）
 
 | 字段 | 内容 |
 | --- | --- |

@@ -29,7 +29,7 @@
 | 17 | `@michengai/dsh-skills-manager` | `skills-manager` | 管理 |
 | 18 | `@copylee/dsh-computer-use` | `copylee-computer-use` | 工具面 |
 | 19 | `dsh-unlag` | `dsh-unlag`、`hmr` | 界面 |
-> 两件已移出核心清单、改为**可选件**：`dsh-boot-suite`（无风险，见 [`optional/boot-suite/README.md`](../optional/boot-suite/README.md)）与 `dsh-purge-community`（有风险，见 [`optional/purge/README.md`](../optional/purge/README.md)）。下面的逐条说明保留作历史记录。
+> 两件已移出核心清单、改为**可选件**：`dsh-boot-suite`（低风险、源码未审计，见 [`optional/boot-suite/README.md`](../optional/boot-suite/README.md)）与 `dsh-purge-community`（有风险，见 [`optional/purge/README.md`](../optional/purge/README.md)）。下面的逐条说明保留作历史记录。
 
 ## 逐条
 
@@ -164,7 +164,7 @@
 
 可选件不进 `mountIds[]`、默认不装，按代价分两类。
 
-### 无风险 · `dsh-boot-suite` — 开机动画
+### 低风险 · `dsh-boot-suite` — 开机动画
 
 - 挂载 id：`dsh-boot-suite`
 - 用途：开机动画与启动模板（两幕动画、聊天背景、iframe 启动模板）

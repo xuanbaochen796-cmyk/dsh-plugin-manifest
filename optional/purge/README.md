@@ -1,6 +1,6 @@
 # dsh-purge-community — 可选件（默认不装）
 
-本目录**不在**核心插件清单里。核心清单是 20 个包，见 [`../../plugin-manifest/plugins.json`](../../plugin-manifest/plugins.json)。
+本目录**不在**核心插件清单里。核心清单是 19 个包，见 [`../../plugin-manifest/plugins.json`](../../plugin-manifest/plugins.json)。
 
 这里只有一件东西：`dsh-purge-community`。它需要显式 `-IAcceptRisk` 才会安装，装之前请把第 3、4 节读完。
 
@@ -15,7 +15,7 @@
 - 它改的不是界面，是**指令层与审批／沙箱语义**，影响所有会话（含定时任务、子代理）。
 - 它不在 npm（`dsh-purge` 这个名字只是 `0.0.0-stage` 占位），只能从 GitHub Release tarball 或 `github:` 装，版本不可由 registry 约束。
 - 安装时会**修改宿主自身文件**；宿主升级后必须重跑安装，卸载也可能留 wrapper 与 `.bak`。
-- 核心清单不该让 20 个正常插件的「装完即用」为一个治理类插件承担额外风险。
+- 核心清单不该让 19 个正常插件的「装完即用」为一个治理类插件承担额外风险。
 
 ## 3. 安装风险（技术）
 
@@ -59,10 +59,10 @@ pwsh -NoProfile -File .\install.ps1 -IAcceptRisk -PurgeTarball 'https://github.c
 
 不带 `-IAcceptRisk` 时脚本只打印风险摘要并退出（exit 2），不改任何文件。
 
-装完验证（`-IncludeOptional` 把可选件计入期望值）：
+装完验证（`-OptionalName` 只把本件计入期望值，不必连带 boot-suite）：
 
 ```powershell
-pwsh -NoProfile -File ..\..\plugin-manifest\verify.ps1 -Profile desktop -TwinProfile -IncludeOptional
+pwsh -NoProfile -File ..\..\plugin-manifest\verify.ps1 -Profile desktop -TwinProfile -OptionalName dsh-purge-community
 ```
 
 ## 7. 卸载

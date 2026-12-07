@@ -53,7 +53,7 @@ pwsh -NoProfile -File .\install.ps1 -Profile <P>
 
 可选件都不在核心 19 包里，条目记在 `plugins.json` 的 `optional[]`（带 `risk` 字段），索引见 [`../optional/README.md`](../optional/README.md)。
 
-- **无风险 · `dsh-boot-suite`**（`risk: none`）：只做开机动画，不改宿主文件。安装走 [`../optional/boot-suite/install.ps1`](../optional/boot-suite/install.ps1)，无需接受风险开关。
+- **低风险 · `dsh-boot-suite`**（`risk: low`）：只做开机动画，不改宿主文件；但源码未审计，运行时行为未实测。安装走 [`../optional/boot-suite/install.ps1`](../optional/boot-suite/install.ps1)，无需接受风险开关。
 - **有风险 · `dsh-purge-community`**（`risk: high`）：改宿主指令层与宿主文件、不在 npm、宿主升级后要重装，法律与安装风险、声明见 [`../optional/purge/README.md`](../optional/purge/README.md)。安装走 `../optional/purge/install.ps1 -IAcceptRisk`（不带这个开关只打印风险摘要并 exit 2）。
 
 装了可选件之后跑验收：`-IncludeOptional` 全选（按 `optional[]` 条数加期望值），或 `-OptionalName dsh-boot-suite` 只算点名的那几个——装 purge 不必被迫连 boot-suite 一起装。
@@ -102,7 +102,7 @@ pwsh -NoProfile -File .\verify.ps1 -Profile <P>
 | `versionPolicy` | 版本策略原文（不锁版本） |
 | `packages[]` | 每项 `{ i, name, ids[], purpose, source, note? }` |
 | `mountIds[]` | 31 个挂载 id 平铺，`verify.ps1` 直接读 |
-| `optional[]` | 可选件（当前 2 个：`dsh-boot-suite` `risk: none`、`dsh-purge-community` `risk: high`），默认不参与校验，`-IncludeOptional`（全选）或 `-OptionalName`（逐个）才读 |
+| `optional[]` | 可选件（当前 2 个：`dsh-boot-suite` `risk: low`、`dsh-purge-community` `risk: high`），默认不参与校验，`-IncludeOptional`（全选）或 `-OptionalName`（逐个）才读 |
 | `bundledNotToAdd[]` | 宿主自带 bundle，装了会打架 |
 | `retired[]` | 已淘汰，只在历史里留名 |
 

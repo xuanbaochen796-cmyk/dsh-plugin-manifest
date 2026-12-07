@@ -26,7 +26,7 @@
 
 一台 Windows 11 机器上实测在用的 DSH（DeepSeek Harness）第三方插件集合，做成**照着跑就能装、装完能自验**的三件套，外加一份可选的设置快照。
 
-基线：DSH 桌面版 `0.2.2-rc.5`、Windows 11 22631、PowerShell 7.7.0、单 profile（`desktop`），2026-12-03 实测、2026-12-06 重定口径——**核心 19 个包 / 31 个挂载 id（29 启用 + 2 停用）**，另有 **2 个可选件**（`dsh-boot-suite` 无风险、`dsh-purge-community` 有风险，默认都不装，见[可选件](#可选件默认不装)）。
+基线：DSH 桌面版 `0.2.2-rc.5`、Windows 11 22631、PowerShell 7.7.0、单 profile（`desktop`），2026-12-03 实测、2026-12-06 重定口径——**核心 19 个包 / 31 个挂载 id（29 启用 + 2 停用）**，另有 **2 个可选件**（`dsh-boot-suite` 低风险、`dsh-purge-community` 高风险，默认都不装，见[可选件](#可选件默认不装)）。
 
 ### 它解决什么问题
 
@@ -44,7 +44,7 @@ DSH 的第三方插件是散的：包散在 npm 与 GitHub，装法各不相同�
 
 - **收录不等于安全**：这里的「收录」只表示「在某台机器上实测跑起来了」，不是安全审计结论。每个插件的代码由它自己的上游作者维护，本仓不含任何插件代码。
 - **第三方代码跑在你的账号下**：安装即从 npm／GitHub 取包，插件能读你 profile 里的配置、会话与工作区文件。装了不信任的插件，等价于把那部分权限交给它。逐条行为记录见 [`docs/OPTIONAL_PLUGIN_SECURITY.md`](docs/OPTIONAL_PLUGIN_SECURITY.md)（目前只覆盖可选件）。
-- **可选件默认不装，风险分档**：`dsh-boot-suite` 只换观感（`risk: none`）；`dsh-purge-community` 会改写宿主指令层、不在 npm、每次宿主升级要重装、卸载有残留（`risk: high`），**必须逐项确认**，不接受「一次性总授权」。见 [`optional/README.md`](optional/README.md)。
+- **可选件默认不装，风险分档**：`dsh-boot-suite` 只换观感、不改宿主文件（`risk: low`——源码未审计，故不写 `none`）；`dsh-purge-community` 会改写宿主指令层、不在 npm、每次宿主升级要重装、卸载有残留（`risk: high`），**必须逐项确认**，不接受「一次性总授权」。见 [`optional/README.md`](optional/README.md)。
 - **没有可用性承诺**：单人维护，无 SLA。CI 只跑静态与单元检查（语法、清单不变量、探针判定矩阵），**不能替代**真机 `verify.ps1 -BootProbe`。
 - **责任与法律边界**：[`DISCLAIMER.md`](DISCLAIMER.md) 写明本仓担保什么、不担保什么；许可证是 MIT。免责声明不能免除法律强制规定的责任，也不构成法律意见——商用或对外分发前请自行做合规判断。
 - **安全问题走私密渠道**：[`SECURITY.md`](SECURITY.md)，不要先开公开 Issue。
@@ -55,7 +55,7 @@ DSH 的第三方插件是散的：包散在 npm 与 GitHub，装法各不相同�
 
 1. **`add` 一条会重算整棵依赖**，可能顺带升级别的插件 → 安装前必须先做回退点。
 2. **装得上 ≠ 挂得上**：新版宿主有兼容门禁，`add` 成功仍可能在启动时被**静默拒挂** → 必须有独立的验收步骤，认挂载 id 不认返回码。
-3. **不锁版本**：插件与宿主版本强耦合，锁死反而装不上 → 安装命令只写包名，装时取与当前宿主匹配的最新版。
+3. **不锁版本**：插件与宿主版本强耦合，锁死反而装不上 → 安装命令只写包名，装时取注册表当时的最新发布版；装完由宿主门禁验证兼容性，不兼容就换版本重试。
 
 ### 快速开始
 
@@ -130,17 +130,17 @@ pwsh -NoProfile -File .\verify.ps1 -Profile desktop -TwinProfile `
 
 ### 可选件：默认不装
 
-可选件分两类：**无风险**的只换观感，**有风险**的会动宿主指令层。默认都不装。
+可选件按风险分两档：**低风险**的只换观感、不改宿主文件（但源码未审计），**高风险**的会动宿主指令层。默认都不装。
 
-#### 无风险 · `dsh-boot-suite`（开机动画）
+#### 低风险 · `dsh-boot-suite`（开机动画）
 
 挂载 id：`dsh-boot-suite`。只影响桌面 App 的启动动画、聊天背景与 iframe 启动模板，**不改任何宿主文件**；不想要开机动画就不装。
 
 - 文档：[`optional/boot-suite/README.md`](optional/boot-suite/README.md)
 - 安装：`pwsh -NoProfile -File .\optional\boot-suite\install.ps1 -Profile desktop`
-- 装完验收：`verify.ps1 ... -IncludeOptional`
+- 装完验收：`verify.ps1 ... -OptionalName dsh-boot-suite`
 
-#### 有风险 · `dsh-purge-community`（提示词清洗）
+#### 高风险 · `dsh-purge-community`（提示词清洗）
 
 `dsh-purge-community`（挂载 id：`dsh-purge`、`dsh-purge-redteam`、`dsh-purge-presets`、`dsh-purge-redteam-store`、`dsh-purge-redteam-ui`）——提示词／规则清洗与管理、演练台、unrestricted 预设。
 
@@ -148,7 +148,7 @@ pwsh -NoProfile -File .\verify.ps1 -Profile desktop -TwinProfile `
 
 - 文档：[`optional/purge/README.md`](optional/purge/README.md)（法律风险、安装风险、声明）
 - 安装：`pwsh -NoProfile -File .\optional\purge\install.ps1 -Profile desktop -IAcceptRisk`（不带 `-IAcceptRisk` 只打印风险摘要并退出）
-- 装完验收：`verify.ps1 ... -IncludeOptional`
+- 装完验收：`verify.ps1 ... -OptionalName dsh-purge-community`
 
 ### 目录结构
 
@@ -162,8 +162,8 @@ pwsh -NoProfile -File .\verify.ps1 -Profile desktop -TwinProfile `
 │  ├─ verify.ps1                   ← 逐 id 精确核对，打印 RESULT: OK
 │  └─ README.md                    ← 两个脚本的参数、行为与通过标准
 ├─ optional/                      ← 可选件，默认都不装
-│  ├─ README.md                    ← 两类可选件的索引（无风险／有风险）
-│  ├─ boot-suite/                  ← 无风险：开机动画（README.md ＋ install.ps1）
+│  ├─ README.md                    ← 两类可选件的索引（低风险／高风险）
+│  ├─ boot-suite/                  ← 低风险：开机动画（README.md ＋ install.ps1）
 │  └─ purge/                       ← 有风险：dsh-purge-community（README.md 风险与声明 ＋ install.ps1）
 ├─ toolchain/                      ← 依赖体检与补装（pwsh 7 / Python / pypdf）
 │  ├─ check-toolchain.ps1          ← 只查不改，末行 RESULT: OK / FAIL
@@ -216,8 +216,8 @@ pwsh -NoProfile -File .\verify.ps1 -Profile desktop -TwinProfile `
 | 文档 | 内容 |
 | --- | --- |
 | [`plugin-manifest/README.md`](plugin-manifest/README.md) | 两个脚本的参数、行为、`plugins.json` 字段、维护要点 |
-| [`optional/README.md`](optional/README.md) | 两类可选件的索引：无风险（boot-suite）与有风险（purge） |
-| [`optional/boot-suite/README.md`](optional/boot-suite/README.md) | 无风险可选件：开机动画的装／卸与回退 |
+| [`optional/README.md`](optional/README.md) | 两类可选件的索引：低风险（boot-suite）与高风险（purge） |
+| [`optional/boot-suite/README.md`](optional/boot-suite/README.md) | 低风险可选件：开机动画的装／卸与回退 |
 | [`optional/purge/README.md`](optional/purge/README.md) | 有风险可选件：法律风险、安装风险、声明与卸载 |
 | [`toolchain/README.md`](toolchain/README.md) | 依赖体检／补装／离线包的用法 |
 | [`configs/README.md`](configs/README.md) | 设置快照的六个文件、三条路线、落点、不要抄什么 |
@@ -345,7 +345,7 @@ pwsh -NoProfile -File .\plugin-manifest\install.ps1 -Profile desktop -LockFile <
 # 两套离线自检（不需要宿主，CI 跑的就是这两条）
 pwsh -NoProfile -File .\tests\manifest.Tests.ps1                  # 末行 RESULT: OK，失败 exit 1
 pwsh -NoProfile -File .\tests\boot-probe.Tests.ps1                # 末行 RESULT: OK
-# 可选件 · 无风险（开机动画，不带风险门）
+# 可选件 · 低风险（开机动画，不带风险门）
 pwsh -NoProfile -File .\optional\boot-suite\install.ps1 -Profile desktop
 # 可选件 · 有风险（无 -IAcceptRisk 只打印风险并 exit 2）
 pwsh -NoProfile -File .\optional\purge\install.ps1 -Profile desktop -IAcceptRisk

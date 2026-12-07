@@ -2,6 +2,25 @@
 
 格式：`## vX.Y.Z — YYYY-MM-DD` + 变更；版本号跟 git tag 对齐，未发布内容记在 `## Unreleased`。**每节标题下一行必须写 `tested-with: DSH <版本>`**（可多值），规则见 `CONTRIBUTING.md` §6。
 
+## Unreleased
+tested-with: DSH 0.2.2-rc.5
+
+### 修复（判定加严）
+
+- `verify.ps1` 孪生 profile 拆除改为失败即停：junction 没能删掉时抛错退出，不再让 `Remove-Item -Recurse` 穿过 junction 删掉真实 profile 的 `node_modules`。
+- `verify.ps1 -LockFile` 真正执行锁校验：调用 `Get-LockProblems`，缺项／空版本／多余／重复都计入 `install` 判定并打印 `lock : problems N`；此前只读不校验，问题锁会静默通过。
+- `verify.ps1` 的 `--dump-config` 增加退出码与空文件检查：dump 失败不再当作「文件存在即成功」。
+- `.gitignore` 的 `dump-config-after.yml` 去掉根锚定：从 `plugin-manifest/` 里跑 `verify.ps1` 生成的 dump 也会被忽略。
+- `toolchain/check-toolchain.ps1` 探完所有 Python 再判定：PATH 上先出现旧版本不再掩盖后面合格的解释器。
+- `toolchain/setup-toolchain.ps1` 改按版本判断：pwsh < 7.0、python < 3.10、pypdf < 5.0.0 都视为需要安装／升级，不再「命令存在就不动」。
+- `tests/manifest.Tests.ps1` 无 git 时回退为文件遍历：ZIP 解压环境不再因 `git` 缺失中止整套。
+
+### 口径
+
+- `dsh-boot-suite` 的 `risk` 由 `none` 改为 `low`：只换观感属实，但源码未审计、运行时未实测，写 `none` 与安全档案矛盾。
+- 版本策略措辞改为「取注册表当时的最新发布版，装完由宿主门禁验证兼容性」：不再暗示会按宿主自动挑版本。
+- 两个可选件安装脚本打印的验收命令改用 `-OptionalName <包名>`；boot-suite 那行补上缺失的一层 `..\`。
+
 ## v2.1.0 — 2026-12-07
 tested-with: DSH 0.2.2-rc.5
 
