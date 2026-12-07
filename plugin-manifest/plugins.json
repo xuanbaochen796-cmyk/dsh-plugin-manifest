@@ -10,9 +10,9 @@
     "measuredAt": "2026-12-03"
   },
   "counts": {
-    "packages": 20,
-    "mountIds": 32,
-    "enabled": 30,
+    "packages": 19,
+    "mountIds": 31,
+    "enabled": 29,
     "disabled": 2
   },
   "versionPolicy": "安装命令只写包名，不写版本；装时取与当前宿主匹配的最新发布版。",
@@ -171,16 +171,6 @@
     },
     {
       "i": 16,
-      "name": "dsh-boot-suite",
-      "ids": [
-        "dsh-boot-suite"
-      ],
-      "purpose": "开机动画与启动模板",
-      "source": "npm; github.com/LeeRolling/dsh-boot-suite",
-      "note": "只在桌面 App 窗口显示"
-    },
-    {
-      "i": 17,
       "name": "@changfenhuang/dsh-genui",
       "ids": [
         "genui"
@@ -189,7 +179,7 @@
       "source": "npm; github.com/omdsh-dev/dsh-genui"
     },
     {
-      "i": 18,
+      "i": 17,
       "name": "@michengai/dsh-skills-manager",
       "ids": [
         "skills-manager"
@@ -198,7 +188,7 @@
       "source": "npm; github.com/MichengAI/dsh-skills-manager"
     },
     {
-      "i": 19,
+      "i": 18,
       "name": "@copylee/dsh-computer-use",
       "ids": [
         "copylee-computer-use"
@@ -208,7 +198,7 @@
       "note": "Windows x64，需 Electron 宿主"
     },
     {
-      "i": 20,
+      "i": 19,
       "name": "dsh-unlag",
       "ids": [
         "dsh-unlag",
@@ -233,7 +223,20 @@
       "source": "GitHub Release tarball; github.com/kingcharleslzy-ai/dsh-purge",
       "installer": "optional/purge/install.ps1",
       "riskDoc": "optional/purge/README.md",
-      "note": "可选件，默认不装：独立安装脚本要求 -IAcceptRisk；不在 npm（dsh-purge 该名只是 0.0.0-stage 占位）；会改宿主指令层与宿主文件，宿主升级后要重跑安装；安装与合规风险见 optional/purge/README.md"
+      "note": "可选件，默认不装：独立安装脚本要求 -IAcceptRisk；不在 npm（dsh-purge 该名只是 0.0.0-stage 占位）；会改宿主指令层与宿主文件，宿主升级后要重跑安装；安装与合规风险见 optional/purge/README.md",
+      "risk": "high"
+    },
+    {
+      "name": "dsh-boot-suite",
+      "ids": [
+        "dsh-boot-suite"
+      ],
+      "purpose": "开机动画与启动模板",
+      "source": "npm; github.com/LeeRolling/dsh-boot-suite",
+      "installer": "optional/boot-suite/install.ps1",
+      "riskDoc": "optional/boot-suite/README.md",
+      "note": "安全但非必需：装不装只看你要不要开机动画；只在桌面 App 窗口显示，不碰宿主指令层。",
+      "risk": "none"
     }
   ],
   "mountIds": [
@@ -254,7 +257,6 @@
     "michengai-btw",
     "dsh-ops",
     "dsh-rewind-plugin",
-    "dsh-boot-suite",
     "copylee-computer-use",
     "dsh-unlag",
     "hmr",

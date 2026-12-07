@@ -1,6 +1,6 @@
 # 插件详解
 
-核心 20 个包、32 个挂载 id（另 1 个可选件，见文末可选件一节）。逐条给出：挂载 id（**验收时要比对的字符串**）、用途、上游、以及换机器时容易踩的点。
+核心 19 个包、31 个挂载 id（另 2 个可选件，见文末可选件一节）。逐条给出：挂载 id（**验收时要比对的字符串**）、用途、上游、以及换机器时容易踩的点。
 
 - 包名清单（纯文本、一行一个）见仓库根 [`插件名单.md`](../插件名单.md)。
 - 机器可读版本见 [`../plugin-manifest/plugins.json`](../plugin-manifest/plugins.json)。
@@ -25,12 +25,11 @@
 | 13 | `@michengai/dsh-btw` | `michengai-btw` | 工作流 |
 | 14 | `dsh-ops` | `dsh-ops` | 工具面 |
 | 15 | `dsh-rewind-plugin` | `dsh-rewind-plugin` | 工作流 |
-| 16 | `dsh-boot-suite` | `dsh-boot-suite` | 界面 |
-| 17 | `@changfenhuang/dsh-genui` | `genui` | 界面 |
-| 18 | `@michengai/dsh-skills-manager` | `skills-manager` | 管理 |
-| 19 | `@copylee/dsh-computer-use` | `copylee-computer-use` | 工具面 |
-| 20 | `dsh-unlag` | `dsh-unlag`、`hmr` | 界面 |
-> 第 21 件 `dsh-purge-community` 已移出核心清单（2026-12-06），改为**可选件**：见 [`optional/purge/README.md`](../optional/purge/README.md)。下面的逐条说明保留作历史记录。
+| 16 | `@changfenhuang/dsh-genui` | `genui` | 界面 |
+| 17 | `@michengai/dsh-skills-manager` | `skills-manager` | 管理 |
+| 18 | `@copylee/dsh-computer-use` | `copylee-computer-use` | 工具面 |
+| 19 | `dsh-unlag` | `dsh-unlag`、`hmr` | 界面 |
+> 两件已移出核心清单、改为**可选件**：`dsh-boot-suite`（无风险，见 [`optional/boot-suite/README.md`](../optional/boot-suite/README.md)）与 `dsh-purge-community`（有风险，见 [`optional/purge/README.md`](../optional/purge/README.md)）。下面的逐条说明保留作历史记录。
 
 ## 逐条
 
@@ -114,7 +113,7 @@
 - 挂载 id（11 条）：`mnemon-bundle`、`mnemon`、`mnemon-source-runtime`、`mnemon-source-documents`、`mnemon-source-memory-spaces`、`mnemon-source-skills`、`mnemon-strategy-default-three-tier`、`mnemon-strategy-general`、`mnemon-strategy-auto-capture`、`mnemon-strategy-light-context`、`mnemon-strategy-scoped`
 - 用途：运行时记忆／项目档案／记忆空间三层
 - 上游：npm；`github.com/omdsh-dev/dsh-mnemon`
-- 备注：`mnemon-strategy-general` 与 `mnemon-strategy-scoped` **默认停用**但仍留在树里（所以 32 个 id 里含这 2 个）；记忆内容属个人数据，换机器不要拷 DB
+- 备注：`mnemon-strategy-general` 与 `mnemon-strategy-scoped` **默认停用**但仍留在树里（所以 31 个 id 里含这 2 个）；记忆内容属个人数据，换机器不要拷 DB
 
 ### 13 · `@michengai/dsh-btw` — 一次性旁问
 
@@ -135,40 +134,44 @@
 - 用途：同窗口对话回退（↶ / `/rewind` / `/undo`）
 - 上游：npm；`github.com/SiriLee/dsh-rewind`
 
-### 16 · `dsh-boot-suite` — 开机动画
-
-- 挂载 id：`dsh-boot-suite`
-- 用途：开机动画与启动模板
-- 上游：npm；`github.com/LeeRolling/dsh-boot-suite`
-- 备注：只在桌面 App 窗口显示
-
-### 17 · `@changfenhuang/dsh-genui` — 生成式 UI
+### 16 · `@changfenhuang/dsh-genui` — 生成式 UI
 
 - 挂载 id：`genui`
 - 用途：`dsh-ui` 围栏渲染表格／图表／表单／mermaid／3D
 - 上游：npm；`github.com/omdsh-dev/dsh-genui`
 
-### 18 · `@michengai/dsh-skills-manager` — 技能管理面板
+### 17 · `@michengai/dsh-skills-manager` — 技能管理面板
 
 - 挂载 id：`skills-manager`
 - 用途：技能浏览与管理面板
 - 上游：npm；`github.com/MichengAI/dsh-skills-manager`
 
-### 19 · `@copylee/dsh-computer-use` — 电脑操作工具面
+### 18 · `@copylee/dsh-computer-use` — 电脑操作工具面
 
 - 挂载 id：`copylee-computer-use`
 - 用途：`computer` / `computer_batch` / `windows` / `ui_elements` / `show_user` / `clipboard` 工具
 - 上游：npm；`github.com/copylee711/dsh-computer-use`
 - 备注：Windows x64、需 Electron 宿主；常用配置 `accessMode: per-app`、`sessionMode: off`、`overlay: true`、`workMode: collab`、`protectPasswords: true`
 
-### 20 · `dsh-unlag` — 桌面端刷新
+### 19 · `dsh-unlag` — 桌面端刷新
 
 - 挂载 id：`dsh-unlag`、`hmr`
 - 用途：桌面端刷新按钮
 - 上游：npm；`github.com/regrevia/dsh-unlag`
 - 备注：`hmr` 是宿主 entry，由包内 patch 打开 `disabled: false`；只在桌面 App 窗口显示
 
-## 可选件（默认不装）· `dsh-purge-community` — 提示词清洗与演练台
+## 可选件（默认不装）
+
+可选件不进 `mountIds[]`、默认不装，按代价分两类。
+
+### 无风险 · `dsh-boot-suite` — 开机动画
+
+- 挂载 id：`dsh-boot-suite`
+- 用途：开机动画与启动模板（两幕动画、聊天背景、iframe 启动模板）
+- 上游：npm；`github.com/LeeRolling/dsh-boot-suite`
+- 备注：只在桌面 App 窗口显示；**不改任何宿主文件**，装不装只看观感；安装走 [`optional/boot-suite/install.ps1`](../optional/boot-suite/install.ps1)
+
+### 有风险 · `dsh-purge-community` — 提示词清洗与演练台
 
 - 挂载 id（5 条）：`dsh-purge`、`dsh-purge-redteam`、`dsh-purge-presets`、`dsh-purge-redteam-store`、`dsh-purge-redteam-ui`
 - 用途：提示词／规则清洗与管理、演练台、unrestricted agent 预设
