@@ -2,6 +2,31 @@
 
 格式：`## vX.Y.Z — YYYY-MM-DD` + 变更；版本号跟 git tag 对齐，未发布内容记在 `## Unreleased`。**每节标题下一行必须写 `tested-with: DSH <版本>`**（可多值），规则见 `CONTRIBUTING.md` §6。
 
+## v2.1.0 — 2026-12-07
+tested-with: DSH 0.2.2-rc.5
+
+### 验收（判定加严）
+
+- `verify.ps1` 改为**按名核对** `dsh plugin list`：逐行解析 `├── 包名@版本`，分别报告缺失包、多余包与版本 drift；此前只数 `N packages`，少装一个、多装一个可以互相抵消而判定通过。
+- 新增 `-OptionalName <包名…>`：可选件可以逐个选择，装 purge 不再被要求连 boot-suite 一起装（`-IncludeOptional` 仍是全选）。
+- `-LockFile` 也接到 `verify.ps1`：给了锁文件即逐包比对版本，drift 计入 `install` 判定。
+
+### 安装（判定加严）
+
+- `-LockFile` 变严格：缺项、多项、空版本、重复项在**建回退点之前**列出并中止（exit 1），不再静默回退 latest。解析与校验抽到 `plugin-manifest/lib/lock.ps1`。
+- 新增宿主版本预检（`plugin-manifest/lib/host-compat.ps1`）：`verified`（0.2.2-rc.5）／`incompatible`（0.2.3-alpha.4）／`untested`；已知不兼容直接拒绝，要装须加 `-AllowIncompatibleHost`；未验证宿主打警告继续。
+- 快照新增 `hostCompat`、`lockFile`、`locksTransitiveDependencies: false`，明确「只锁直接依赖，不是逐字节重建」。
+- 顺序调整为：宿主预检 → 锁校验 → 回退点 → 安装；预检失败不在 profile 里留任何痕迹。
+
+### 修复
+
+- `lib/boot-probe.ps1`：`import failures` 被记录两次，`Problems` 出现重复条目。
+
+### 文档
+
+- `docs/plugin-configs.md` 核心数 20 → 19；`docs/compat.md` 顶部加历史基线说明（20 包是 2026-12-06 的实测事实，数字不改）。
+- `plugin-manifest/README.md`、根 `README.md`、`CONTRIBUTING.md` 同步新开关、新判定与锁文件硬规则。
+
 ## v2.0.0 — 2026-12-07
 tested-with: DSH 0.2.2-rc.5
 

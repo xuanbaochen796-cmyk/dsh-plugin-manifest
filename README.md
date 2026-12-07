@@ -74,7 +74,7 @@ pwsh -NoProfile -File .\install.ps1 -Profile desktop `
   -DshCli 'C:\Program Files\DSH\resources\runtime\cli\bin\dsh.cmd'
 ```
 
-普通 `dsh web` profile 去掉 `-DshCli` 即可。国内镜像默认开（`-Registry ''` 关闭）。脚本会先把 5 个配置文件备份到 `.backup-desktop-<时间戳>`。
+普通 `dsh web` profile 去掉 `-DshCli` 即可。国内镜像默认开（`-Registry ''` 关闭）。脚本先校宿主版本（已知不兼容直接拒绝，`-AllowIncompatibleHost` 可强装）与锁文件（给了 `-LockFile` 时必须覆盖全部 19 个包），再把 5 个配置文件备份到 `.backup-desktop-<时间戳>`。
 
 **2. 重启宿主**
 
@@ -87,9 +87,9 @@ pwsh -NoProfile -File .\verify.ps1 -Profile desktop -TwinProfile `
   -DshCli 'C:\Program Files\DSH\resources\runtime\cli\bin\dsh.cmd'
 ```
 
-看到 `RESULT: OK` 才算装完。装了可选件再加 `-IncludeOptional`。
+看到 `RESULT: OK` 才算装完。装了可选件就加 `-IncludeOptional`（全选）或 `-OptionalName <包名>`（只算点名的那几个）；锁定安装过再加 `-LockFile <锁文件>` 核版本。
 
-判定现在分四行：`install`（包数）／`mount`（31 个 id 各 1 行、无 `incompatible`）／`boot`（启动探针）／`overall`。默认不跑探针，`boot` 行会写 `probe not run`，`overall` 不含它。
+判定现在分四行：`install`（逐包名核对，报缺失／多余／版本 drift）／`mount`（31 个 id 各 1 行、无 `incompatible`）／`boot`（启动探针）／`overall`。默认不跑探针，`boot` 行会写 `probe not run`，`overall` 不含它。
 
 想连「挂上了但 import 崩了」一起核，再跑一次（多花 20–40 秒，会真启动一个临时 profile）：
 
@@ -202,7 +202,7 @@ pwsh -NoProfile -File .\verify.ps1 -Profile desktop -TwinProfile `
 
 | 行 | 判据 | 失败含义 |
 | --- | --- | --- |
-| `install` | `packages listed : 19`（`-IncludeOptional` 时 21） | 装漏，或被别的 `add` 重算掉 |
+| `install` | 19 个核心包**逐个按名核对**（缺失／多余都算失败）；给了 `-LockFile` 时还要求版本一致（`-IncludeOptional` 21、`-OptionalName` 按点名） | 装漏、被别的 `add` 重算掉，或锁的版本已漂移 |
 | `mount` | 31 个挂载 id 在 `--dump-config` 里**各恰好 1 行**（`-IncludeOptional` 时再加可选件 6 条）；`dsh plugin list` 无 `incompatible with` | 被兼容门禁静默拒挂 |
 | `boot` | `-BootProbe` 时：真启动一次，状态必须是 `ready`，日志里出现 `dsh web: http`，`did not activate` 为 0，`failed to import` 为 0 | 挂上了但启动时崩了 |
 | `overall` | 上面三项（未跑探针时两项）全 OK | —— |
@@ -229,7 +229,7 @@ pwsh -NoProfile -File .\verify.ps1 -Profile desktop -TwinProfile `
 | [`DISCLAIMER.md`](DISCLAIMER.md) | 责任与使用边界：本仓担保什么、不担保什么、免责声明不能做什么 |
 | [`SECURITY.md`](SECURITY.md) | 漏洞报告渠道（私密 Advisory 优先）、响应阶段、安全边界与不在范围 |
 | [`CONTRIBUTING.md`](CONTRIBUTING.md) | 收录门槛与 9 步流程、脚本硬规则、本地自检、发布由维护者执行 |
-| [`CHANGELOG.md`](CHANGELOG.md) | 按版本记录的变更（v2.0.0／v1.1.0／v1.0.0），每节带 `tested-with: DSH <版本>` |
+| [`CHANGELOG.md`](CHANGELOG.md) | 按版本记录的变更（v2.1.0／v2.0.0／v1.1.0／v1.0.0），每节带 `tested-with: DSH <版本>` |
 | [`docs/OPTIONAL_PLUGIN_SECURITY.md`](docs/OPTIONAL_PLUGIN_SECURITY.md) | 两个可选件的独立安全审查记录：来源、权限、网络、许可、结论与置信度 |
 
 ### 基线
@@ -263,7 +263,7 @@ pwsh -NoProfile -File .\verify.ps1 -Profile desktop -TwinProfile `
 | --- | --- |
 | 维护 | xuan（单人） |
 | 更新触发 | 宿主升级、插件换代、踩到新坑 |
-| 最近发布 | **v2.0.0**（2026-12-07）：启动探针失败关闭、安装版本快照与 `-LockFile`、`dsh-boot-suite` 拆可选件（核心收口 19 包／31 id）、CI 与 Issue／PR 模板、免责声明；版本号规则见 `CONTRIBUTING.md` §6 |
+| 最近发布 | **v2.1.0**（2026-12-07）：锁文件全量校验、宿主版本预检、验收改为按名核对（缺失／多余／drift）、`-OptionalName`；上一版 v2.0.0 是探针失败关闭与安装快照；版本号规则见 `CONTRIBUTING.md` §6 |
 | 贡献 | 欢迎 Issue 与 PR；改清单前先读第二节 §4 的六步，否则 INV-1～INV-3 必破 |
 
 ### 声明
@@ -293,7 +293,7 @@ pwsh -NoProfile -File .\verify.ps1 -Profile desktop -TwinProfile `
 | --- | --- | --- |
 | `plugin-manifest/plugins.json` | 事实层；`counts` 必须与数组长度自洽 | 高：任何增删都要连带改 4 处（见 §4） |
 | `plugin-manifest/install.ps1` | 执行层；`$pkgs` 是**硬编码数组**，JSON 变了它必须手动同步 | 高 |
-| `plugin-manifest/verify.ps1` | 验证层；读 JSON，逐 id 精确计数 | 中 |
+| `plugin-manifest/verify.ps1` | 验证层；读 JSON，逐个包名＋版本核对，再逐 id 精确计数 | 中 |
 | `plugin-manifest/lib/boot-probe.ps1` | 启动探针的判定逻辑（纯函数，输入状态与日志文本，输出 `Passed`／`Problems`）；`verify.ps1` dot-source 它 | 中：改判定规则必须同步 `tests/boot-probe.Tests.ps1` |
 | `tests/*.Tests.ps1` | 两套离线自检：`manifest.Tests.ps1`（清单不变量与安全性扫描）、`boot-probe.Tests.ps1`（探针判定矩阵） | 低：新增不变量时加断言 |
 | `.github/workflows/ci.yml`、`.github/ISSUE_TEMPLATE/`、`.github/PULL_REQUEST_TEMPLATE.md` | CI 与协作模板；CI 只跑语法、两套测试与 JSON 解析 | 低 |
@@ -312,7 +312,7 @@ pwsh -NoProfile -File .\verify.ps1 -Profile desktop -TwinProfile `
 - **INV-1 包数五处一致**：`counts.packages` == `packages.length` == `install.ps1` 的 `$pkgs` 条数 == `插件名单.md` 行数 == 根 README「插件总表」数据行数。
 - **INV-2 id 集合自洽**：`counts.mountIds` == `mountIds.length`；`packages[].ids` 的并集 == `mountIds` 集合；无重复、无空串。
 - **INV-3 启停相加**：`counts.enabled + counts.disabled` == `counts.mountIds`（当前 29 + 2 = 31）。
-- **INV-4 可选件隔离**：`optional[].ids` 与 `mountIds[]` 无交集；`verify.ps1` 默认不核它们，只有 `-IncludeOptional` 才并入，并按 `optional[]` 的条数把期望包数加上去（当前 2 条）。
+- **INV-4 可选件隔离**：`optional[].ids` 与 `mountIds[]` 无交集；`verify.ps1` 默认不核它们，只有 `-IncludeOptional`（全选）或 `-OptionalName`（点名）才并入，并按并入条数把期望包数加上去（当前 2 条）。
 - **INV-5 精确匹配**：验收用 `^\s*- id: <id>\s*$`；禁止 `-match`／`-like` 宽匹配（`id: univer` 会吃掉 `univer-viewer`）。
 - **INV-6 装前回退点**：任何 `dsh plugin add` 之前必须备份 `package.json`、`pnpm-lock.yaml`、`pnpm-workspace.yaml`、`cordis.patch.yml`、`cordis.yml` 到 `.backup-<profile>-<ts>`。
 - **INV-7 不锁版本**：安装标识只写包名（`file:`／`github:` 除外，属可选件与本地件）。
@@ -334,6 +334,10 @@ pwsh -NoProfile -File .\plugin-manifest\install.ps1 -Profile desktop -DshCli <ds
 pwsh -NoProfile -File .\plugin-manifest\verify.ps1 -Profile desktop -TwinProfile -DshCli <dsh.cmd>
 # 验收（含可选件）
 pwsh -NoProfile -File .\plugin-manifest\verify.ps1 -Profile desktop -TwinProfile -DshCli <dsh.cmd> -IncludeOptional
+# 验收（只算点名的可选件）
+pwsh -NoProfile -File .\plugin-manifest\verify.ps1 -Profile desktop -TwinProfile -DshCli <dsh.cmd> -OptionalName dsh-boot-suite
+# 验收（按锁定文件核版本漂移）
+pwsh -NoProfile -File .\plugin-manifest\verify.ps1 -Profile desktop -TwinProfile -DshCli <dsh.cmd> -LockFile <install-snapshot.json>
 # 验收＋真启动（额外核 did not activate，慢 20-40 秒）
 pwsh -NoProfile -File .\plugin-manifest\verify.ps1 -Profile desktop -TwinProfile -DshCli <dsh.cmd> -BootProbe
 # 按锁定文件装（记录过的版本快照；写法见 plugin-manifest/README.md）
@@ -356,7 +360,7 @@ pwsh -NoProfile -File .\optional\purge\install.ps1 -Profile desktop -IAcceptRisk
 5. 先跑 `tests/manifest.Tests.ps1` 与 `tests/boot-probe.Tests.ps1`（离线、秒级），再跑 `verify.ps1 -BootProbe`（真机、真 profile）到 `overall : OK`；没条件跑就**明确写出未验证**，不要声称通过。
 6. 若属跨仓／改规则／删除／有争议，另写工作区留痕（`log/年-月/月-日.md` 四段骨架）。
 
-可选件的增删另走 `optional[]`：把条目从 `packages`／`mountIds` 移出或移入，`counts` 相应变化，`verify.ps1` 不需要改（`-IncludeOptional` 自动读 `optional[]`）。
+可选件的增删另走 `optional[]`：把条目从 `packages`／`mountIds` 移出或移入，`counts` 相应变化，`verify.ps1` 不需要改（`-IncludeOptional` 全读、`-OptionalName` 点名，都直接读 `optional[]`）。
 
 ### 5 失败语义
 
@@ -365,11 +369,15 @@ pwsh -NoProfile -File .\optional\purge\install.ps1 -Profile desktop -IAcceptRisk
 | `RESULT: FAIL` 且某 id 计数 0 | 该插件没挂上（可能被兼容门禁静默拒挂） | 看 `dsh plugin list` 有无 `incompatible with`；按 `docs/troubleshooting.md` 处理 |
 | `RESULT: FAIL` 且某 id 计数 >1 | id 被多包重复声明或 dump 里有重复 entry | 查 `pages` 与 profile `cordis.patch.yml` 重复条目 |
 | `incompatible with` 非 0 | 版本与宿主不匹配 | 按 `docs/troubleshooting.md` 的换版本清单处理，别硬改 JSON |
-| `packages listed : 19`（少 1） | 装漏或被别的 `add` 重算掉 | 重跑 `install.ps1`，它幂等 |
+| `install` 行报 `missing` | 装漏或被别的 `add` 重算掉 | 重跑 `install.ps1`，它幂等 |
+| `install` 行报 `extra` | profile 里有不属于期望集合的包 | 不该装就 `dsh plugin remove`；是可选件就加 `-OptionalName` 把它纳入 |
+| `install` 行报 `drift`（给了 `-LockFile`） | 实际版本与锁文件不一致 | 重装锁定版本，或确认后更新锁文件 |
 | `activation : 1`（`-BootProbe`） | 某个 entry 挂上了但 import 崩了（依赖导出被宿主收窄） | 看探针打印的 `failed to import` 原文；降级／升级该插件，或临时 `dsh plugin remove <包>` |
 | `boot : FAIL (state=timeout)` | 探针在超时内没看到 `dsh web: http`（首次启动慢、端口被占、宿主启动即崩） | 调大 `-BootTimeout` 重试；仍失败就看探针打印的日志尾部，按 `docs/troubleshooting.md` 处理 |
 | `boot : FAIL (state=exited)`／`state 空` | 进程提前退出或状态行缺失 | 失败关闭：不看 activation 计数，直接按启动失败排查 |
 | `install.ps1 -LockFile` exit 2 | 锁定模式下有包版本与快照不一致（版本漂移） | 这是设计行为：看 `version drift:` 警告行，决定重装锁定版本还是更新快照 |
+| `install.ps1 -LockFile` exit 1（装之前） | 锁文件没覆盖全部核心包：缺项／多项／空版本／重复项 | 看逐行 `lock    :` 输出补齐或删掉多余项；脚本不会退回 latest |
+| `install.ps1` 报 known-incompatible host | 宿主在该版本的已知不兼容名单里 | 换回已验证宿主（当前 0.2.2-rc.5）；确要试加 `-AllowIncompatibleHost`，装完必须 `-BootProbe` |
 | `tests/manifest.Tests.ps1` FAIL | 清单不变量被破坏（包数四处不一致、optional 泄漏、缺文档、出现绝对路径） | 按打印的 FAIL 项逐条修；它比 README 严格，别绕过 |
 | `install.ps1` exit 1 | 至少一个包安装失败 | 看末尾 summary 的 tag，单独重装该包 |
 | `optional/purge/install.ps1` exit 2 | 没给 `-IAcceptRisk` | 这是设计行为：先读 `optional/purge/README.md` 再决定 |

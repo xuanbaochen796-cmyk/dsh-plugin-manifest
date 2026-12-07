@@ -10,8 +10,8 @@
 | 文件 | 角色 | 说明 |
 | --- | --- | --- |
 | `plugins.json` | 事实层 | 19 个包 → 挂载 id → 用途 → 上游；附 31 个挂载 id 平铺清单、2 个可选件（`optional[]`）、7 个宿主自带 bundle（不要装）、4 个已淘汰插件 |
-| `install.ps1` | 执行层 | 逐条 `dsh plugin add`，**只写包名不锁版本**；装前做回退点；单条失败不中断 |
-| `verify.ps1` | 验证层 | 读 `plugins.json`，用 `--dump-config` 对 31 个挂载 id 逐个**精确计数**（`-IncludeOptional` 时连可选件一起核）；桌面版用孪生 profile 绕开 `--dump-config` 独占；`-BootProbe` 额外真启动一次核 `did not activate` |
+| `install.ps1` | 执行层 | 先校宿主版本与锁文件，再做回退点，然后逐条 `dsh plugin add`（默认只写包名，`-LockFile` 时写 `包名@版本`）；单条失败不中断 |
+| `verify.ps1` | 验证层 | 读 `plugins.json`，按**包名与版本**核对 `dsh plugin list`（缺失／多余／drift 分别报），再用 `--dump-config` 对 31 个挂载 id 逐个**精确计数**；可选件用 `-IncludeOptional`（全选）或 `-OptionalName`（逐个）；桌面版用孪生 profile；`-BootProbe` 真启动一次核 `did not activate` |
 
 ## 安装
 
@@ -32,16 +32,18 @@ pwsh -NoProfile -File .\install.ps1 -Profile <P>
 | `-Registry` | `https://registry.npmmirror.com/` | 传 `''` 用官方 npm 源 |
 | ~~`-PurgeTarball`~~ | — | 已移除：`dsh-purge-community` 改为可选件，见下一节 |
 | `-BackupRoot` | profile 上级目录 | 回退点放在哪 |
-| `-LockFile` | 空 | 锁定安装：读一份版本快照（本脚本写出的 `install-snapshot.json`，或任意 `{ "包名": "版本" }` 形式的 JSON），按 `包名@版本` 安装 |
+| `-LockFile` | 空 | 锁定安装：读一份版本快照（本脚本写出的 `install-snapshot.json`，或 `{ "packages": { "包名": "版本" } }`），按 `包名@版本` 安装。**必须覆盖全部 19 个核心包**：缺项、多项、空版本、重复项都会在动手前列出并中止 |
+| `-AllowIncompatibleHost` | 关 | 已知不兼容的宿主（如 0.2.3-alpha.4）默认拒绝安装；确要试才加这个开关 |
 | `-SnapshotPath` | 回退点目录下的 `install-snapshot.json` | 装完把**实际装上的版本**写成快照；传 `''` 则不写 |
 
 脚本行为：
 
-1. 先做回退点 `backup-<profile>-<yyyyMMdd-HHmmss>`，复制 `package.json`、`pnpm-lock.yaml`、`pnpm-workspace.yaml`、`cordis.patch.yml`、`cordis.yml`。
-2. 逐条 `& $DshCli plugin --profile <P> add <包名> [--registry ...]`；`$LASTEXITCODE -ne 0` 记入 `$failed` 并继续下一条。
-3. 装完写版本快照（默认落在本次回退点目录里）：`profile`／`mode`／`registry`／`dshVersion`／`generatedAt`／`packages[{ name, version, installed }]`，并打印路径。下次换机复现时把它交给 `-LockFile` 就是同一套版本。
-4. 锁定模式（`-LockFile`）装完逐条比对实际版本，不一致打 `version drift: <包> 期望 x.y.z 实际 a.b.c` 警告并 `exit 2`；有包安装失败则 `exit 1`。
-5. 末尾汇总成功／失败、打印 5 条 next steps。
+1. **先校宿主版本**：`lib/host-compat.ps1` 把版本分成 `verified`（0.2.2-rc.5）、`incompatible`（0.2.3-alpha.4：better-sidebar 无法 import、dsh-ops 被 engines 拦）、`untested`。`incompatible` 直接抛错，除非加 `-AllowIncompatibleHost`；`untested` 打警告继续。
+2. **再校锁文件**（`-LockFile`）：`lib/lock.ps1` 检查缺项、多余项、空版本与重复项，任何一条都逐行列出并以 exit 1 结束——**不退回 latest**，也不建回退点。
+3. 做回退点 `backup-<profile>-<yyyyMMdd-HHmmss>`，复制 `package.json`、`pnpm-lock.yaml`、`pnpm-workspace.yaml`、`cordis.patch.yml`、`cordis.yml`。
+4. 逐条 `& $DshCli plugin --profile <P> add <包名|包名@版本> [--registry ...]`；`$LASTEXITCODE -ne 0` 记入 `$failed` 并继续下一条。
+5. 装完写版本快照（默认落在本次回退点目录里）：`profile`／`mode`／`registry`／`dshVersion`／`hostCompat`／`lockFile`／`locksTransitiveDependencies: false`／`generatedAt`／`packages[{ name, version, installed }]`。下次换机复现时把它交给 `-LockFile` 就是同一套版本。
+6. 锁定模式装完逐条比对实际版本，不一致打 `version drift` 并 `exit 2`；有包安装失败 `exit 1`；末尾汇总并打印 next steps。
 
 > 快照是「记录」，不是「可重建保证」：插件版本会下架、依赖会被上游重算，`-LockFile` 只是把漂移暴露出来，不保证装得上。
 
@@ -54,7 +56,7 @@ pwsh -NoProfile -File .\install.ps1 -Profile <P>
 - **无风险 · `dsh-boot-suite`**（`risk: none`）：只做开机动画，不改宿主文件。安装走 [`../optional/boot-suite/install.ps1`](../optional/boot-suite/install.ps1)，无需接受风险开关。
 - **有风险 · `dsh-purge-community`**（`risk: high`）：改宿主指令层与宿主文件、不在 npm、宿主升级后要重装，法律与安装风险、声明见 [`../optional/purge/README.md`](../optional/purge/README.md)。安装走 `../optional/purge/install.ps1 -IAcceptRisk`（不带这个开关只打印风险摘要并 exit 2）。
 
-装了任一可选件之后跑验收要加 `-IncludeOptional`（它会按 `optional[]` 条数自动加期望值）。
+装了可选件之后跑验收：`-IncludeOptional` 全选（按 `optional[]` 条数加期望值），或 `-OptionalName dsh-boot-suite` 只算点名的那几个——装 purge 不必被迫连 boot-suite 一起装。
 
 ## 验收
 
@@ -71,7 +73,7 @@ pwsh -NoProfile -File .\verify.ps1 -Profile <P>
 
 | 行 | 判据 |
 | --- | --- |
-| `install` | `packages listed : 19`（`-IncludeOptional` 时 21） |
+| `install` | 按名核对：19 个核心包都在、无多余包；给了 `-LockFile` 时还要求版本一致（`-IncludeOptional` 时 21，`-OptionalName` 时按点名加） |
 | `mount` | 31 个 `mountIds` 在 dump 里**各恰好 1 行**（`-IncludeOptional` 时再加 6 条）；`dsh plugin list` 无 `incompatible with` |
 | `boot` | `-BootProbe` 时：状态必须 `ready`、日志里有 `dsh web: http`、`did not activate` 为 0、`failed to import` 为 0、无法解析的 profile bundle 为 0 |
 | `overall` | 上面全 OK（未跑探针时不含 `boot`） |
@@ -100,7 +102,7 @@ pwsh -NoProfile -File .\verify.ps1 -Profile <P>
 | `versionPolicy` | 版本策略原文（不锁版本） |
 | `packages[]` | 每项 `{ i, name, ids[], purpose, source, note? }` |
 | `mountIds[]` | 31 个挂载 id 平铺，`verify.ps1` 直接读 |
-| `optional[]` | 可选件（当前 2 个：`dsh-boot-suite` `risk: none`、`dsh-purge-community` `risk: high`），默认不参与校验，`-IncludeOptional` 才读 |
+| `optional[]` | 可选件（当前 2 个：`dsh-boot-suite` `risk: none`、`dsh-purge-community` `risk: high`），默认不参与校验，`-IncludeOptional`（全选）或 `-OptionalName`（逐个）才读 |
 | `bundledNotToAdd[]` | 宿主自带 bundle，装了会打架 |
 | `retired[]` | 已淘汰，只在历史里留名 |
 

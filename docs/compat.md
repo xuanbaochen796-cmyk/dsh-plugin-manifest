@@ -1,5 +1,8 @@
 # 版本兼容性审查 · 20 个核心插件 × DSH 宿主
 
+> **历史基线**：本页写于 2026-12-06，当时核心清单是 **20 包／32 挂载 id**（`dsh-boot-suite` 还在核心）。
+> 2026-12-07 起核心为 **19 包／31 id**，boot-suite 改为无风险可选件；本页数字按当时实测保留，不改写。
+
 > 审查日期 **2026-12-06**｜对象＝[`plugin-manifest/plugins.json`](../plugin-manifest/plugins.json) 里的 20 个核心包｜可选件 `dsh-purge-community` 不在本次审查范围（见 [`optional/purge/README.md`](../optional/purge/README.md)）。
 > 依据＝两次真机实测（0.2.2-rc.5 与 0.2.3-alpha.4）＋ 各包 manifest 的 `engines.dsh` ＋ 宿主 npm 包 `exports` 键对比。
 
