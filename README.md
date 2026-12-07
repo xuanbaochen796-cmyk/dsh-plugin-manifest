@@ -10,11 +10,15 @@
 ![packages](https://img.shields.io/badge/packages-19-2ea44f?style=flat-square)
 ![mount ids](https://img.shields.io/badge/mount%20ids-31-2ea44f?style=flat-square)
 ![optional](https://img.shields.io/badge/optional-2-orange?style=flat-square)
-![version](https://img.shields.io/badge/version-2.0.0-blue?style=flat-square)
+![version](https://img.shields.io/badge/version-2.2.0-blue?style=flat-square)
 
 [快速开始](#快速开始) · [插件总表](#插件总表) · [可选件](#可选件默认不装) · [目录结构](#目录结构) · [设置快照](#设置快照) · [获取帮助](#获取帮助) · [给 LLM 与 Agent 的部分](#第二部分给llm与agent看) · [故障排查](docs/troubleshooting.md)
 
 </div>
+
+> **定位**：DSH 第三方插件的实测清单——装什么、怎么装、装完怎么验（Windows 10/11 ＋ PowerShell 7）。
+> **状态**：核心 19 包／31 个挂载 id 已收口，最新发布 `v2.2.0`；可选件 2 个（低风险 `dsh-boot-suite`、高风险 `dsh-purge-community`）。
+> **入口**：本文（上半给人看、下半给 LLM／Agent 看）→ `plugin-manifest/`（安装与验收脚本）→ `plugin-manifest/plugins.json`（清单源）。
 
 > 本文件分两部分：**上半给人看**（这是什么、怎么装、装了什么、怎么验）；**下半给 LLM／Agent 看**（文件地图、不变量、命令、改动规则、失败语义）。只想知道怎么装，看上半就够。
 
