@@ -9,9 +9,9 @@
 
 | 文件 | 角色 | 说明 |
 | --- | --- | --- |
-| `plugins.json` | 事实层 | 20 个包 → 挂载 id → 用途 → 上游；附 32 个挂载 id 平铺清单、1 个可选件（`optional[]`）、7 个宿主自带 bundle（不要装）、4 个已淘汰插件 |
+| `plugins.json` | 事实层 | 19 个包 → 挂载 id → 用途 → 上游；附 31 个挂载 id 平铺清单、2 个可选件（`optional[]`）、7 个宿主自带 bundle（不要装）、4 个已淘汰插件 |
 | `install.ps1` | 执行层 | 逐条 `dsh plugin add`，**只写包名不锁版本**；装前做回退点；单条失败不中断 |
-| `verify.ps1` | 验证层 | 读 `plugins.json`，用 `--dump-config` 对 32 个挂载 id 逐个**精确计数**（`-IncludeOptional` 时连可选件一起核）；桌面版用孪生 profile 绕开 `--dump-config` 独占；`-BootProbe` 额外真启动一次核 `did not activate` |
+| `verify.ps1` | 验证层 | 读 `plugins.json`，用 `--dump-config` 对 31 个挂载 id 逐个**精确计数**（`-IncludeOptional` 时连可选件一起核）；桌面版用孪生 profile 绕开 `--dump-config` 独占；`-BootProbe` 额外真启动一次核 `did not activate` |
 
 ## 安装
 
@@ -32,18 +32,29 @@ pwsh -NoProfile -File .\install.ps1 -Profile <P>
 | `-Registry` | `https://registry.npmmirror.com/` | 传 `''` 用官方 npm 源 |
 | ~~`-PurgeTarball`~~ | — | 已移除：`dsh-purge-community` 改为可选件，见下一节 |
 | `-BackupRoot` | profile 上级目录 | 回退点放在哪 |
+| `-LockFile` | 空 | 锁定安装：读一份版本快照（本脚本写出的 `install-snapshot.json`，或任意 `{ "包名": "版本" }` 形式的 JSON），按 `包名@版本` 安装 |
+| `-SnapshotPath` | 回退点目录下的 `install-snapshot.json` | 装完把**实际装上的版本**写成快照；传 `''` 则不写 |
 
 脚本行为：
 
 1. 先做回退点 `backup-<profile>-<yyyyMMdd-HHmmss>`，复制 `package.json`、`pnpm-lock.yaml`、`pnpm-workspace.yaml`、`cordis.patch.yml`、`cordis.yml`。
 2. 逐条 `& $DshCli plugin --profile <P> add <包名> [--registry ...]`；`$LASTEXITCODE -ne 0` 记入 `$failed` 并继续下一条。
-3. 末尾汇总成功／失败、打印 4 条 next steps；有失败则 `exit 1`。
+3. 装完写版本快照（默认落在本次回退点目录里）：`profile`／`mode`／`registry`／`dshVersion`／`generatedAt`／`packages[{ name, version, installed }]`，并打印路径。下次换机复现时把它交给 `-LockFile` 就是同一套版本。
+4. 锁定模式（`-LockFile`）装完逐条比对实际版本，不一致打 `version drift: <包> 期望 x.y.z 实际 a.b.c` 警告并 `exit 2`；有包安装失败则 `exit 1`。
+5. 末尾汇总成功／失败、打印 5 条 next steps。
+
+> 快照是「记录」，不是「可重建保证」：插件版本会下架、依赖会被上游重算，`-LockFile` 只是把漂移暴露出来，不保证装得上。
 
 > `add` 一条会顺带重算整棵依赖，可能连带升级别的插件——所以**要么一次全量装完，要么先备份**。
 
 ## 可选件
 
-`dsh-purge-community` 不在核心 20 包里。它改宿主指令层与宿主文件、不在 npm、宿主升级后要重装，法律与安装风险、声明见 [`../optional/purge/README.md`](../optional/purge/README.md)。安装走 `../optional/purge/install.ps1 -IAcceptRisk`（不带这个开关只打印风险摘要并 exit 2）。装了它之后跑验收要加 `-IncludeOptional`。
+可选件都不在核心 19 包里，条目记在 `plugins.json` 的 `optional[]`（带 `risk` 字段），索引见 [`../optional/README.md`](../optional/README.md)。
+
+- **无风险 · `dsh-boot-suite`**（`risk: none`）：只做开机动画，不改宿主文件。安装走 [`../optional/boot-suite/install.ps1`](../optional/boot-suite/install.ps1)，无需接受风险开关。
+- **有风险 · `dsh-purge-community`**（`risk: high`）：改宿主指令层与宿主文件、不在 npm、宿主升级后要重装，法律与安装风险、声明见 [`../optional/purge/README.md`](../optional/purge/README.md)。安装走 `../optional/purge/install.ps1 -IAcceptRisk`（不带这个开关只打印风险摘要并 exit 2）。
+
+装了任一可选件之后跑验收要加 `-IncludeOptional`（它会按 `optional[]` 条数自动加期望值）。
 
 ## 验收
 
@@ -56,13 +67,18 @@ pwsh -NoProfile -File .\verify.ps1 -Profile desktop -TwinProfile `
 pwsh -NoProfile -File .\verify.ps1 -Profile <P>
 ```
 
-**三条同时为真才算通过**（脚本末尾打印 `RESULT: OK`；加 `-BootProbe` 时多一条）：
+脚本末尾打印四行判定，只有 `overall : OK` 才算通过：
 
-1. `plugins.json` 的 32 个 `mountIds` 在 dump 里**各恰好 1 行**（`-IncludeOptional` 时再加上可选件的 5 条）；
-2. `dsh plugin list` 全程没有 `incompatible with`；
-3. `packages listed : 20`（`-IncludeOptional` 时 21）。
+| 行 | 判据 |
+| --- | --- |
+| `install` | `packages listed : 19`（`-IncludeOptional` 时 21） |
+| `mount` | 31 个 `mountIds` 在 dump 里**各恰好 1 行**（`-IncludeOptional` 时再加 6 条）；`dsh plugin list` 无 `incompatible with` |
+| `boot` | `-BootProbe` 时：状态必须 `ready`、日志里有 `dsh web: http`、`did not activate` 为 0、`failed to import` 为 0、无法解析的 profile bundle 为 0 |
+| `overall` | 上面全 OK（未跑探针时不含 `boot`） |
 
-`-BootProbe` 追加第 4 条：真启动一次 profile（`--host 127.0.0.1 --port 0 --no-open`），启动报告里 `did not activate` 计数为 0，超时由 `-BootTimeout`（默认 120 秒）控制。
+**`boot` 是失败关闭的**：判定逻辑抽在 `lib/boot-probe.ps1` 的 `Get-BootProbeReport` 里，输入只有「状态」和「日志文本」，输出 `Passed`／`Problems`／`FailLines`。未知状态、空日志、超时、进程提前退出、日志里没有 `dsh web: http`、任何 `failed to import`、任何 `cannot resolve profile bundle`——一律算失败，不会因为「`did not activate` 是 0」就放过。没到 `ready` 时它会把日志最后几行以 `log tail:` 打出来；没激活的条目会把那行 `Error:` 原文打出来（否则只看到「1 条没激活」等于什么都没说）。超时由 `-BootTimeout`（默认 120 秒）控制。
+
+**探针启动的是谁**：带 `-TwinProfile` 时启动孪生 profile（`<profile>-verify`），因为桌面版 profile 由 Electron 独占，CLI 直接启动会 `error: profile "desktop" is managed exclusively by the Electron application`——那不是插件问题，是宿主的所有权检查。孪生 profile 与真 profile 共用 `node_modules`（junction），所以 import 结果等价；它的插件数据目录是独立的，宿主会往那里写一次。
 
 为什么需要它：`--dump-config` 只合成树、从不 `import` 插件，所以「id 在、依赖解析却崩了」的条目它看不出（实例：`dsh-better-sidebar` 在 0.2.3-alpha.4 上 import `@deepseek-ai/dsh-session/surface` 失败，dump 里仍是一行健康的 id）。探针会杀掉它自己起的进程，但会真的写一次插件数据目录。
 
@@ -80,13 +96,22 @@ pwsh -NoProfile -File .\verify.ps1 -Profile <P>
 | `schemaVersion` | 结构版本，当前 `1` |
 | `generatedAt` | 台账生成日 |
 | `baseline` | 实测基线：`dshVersion`／`host`／`shell`／`profile`／`measuredAt` |
-| `counts` | `packages` 20、`mountIds` 32、`enabled` 30、`disabled` 2 |
+| `counts` | `packages` 19、`mountIds` 31、`enabled` 29、`disabled` 2 |
 | `versionPolicy` | 版本策略原文（不锁版本） |
 | `packages[]` | 每项 `{ i, name, ids[], purpose, source, note? }` |
-| `mountIds[]` | 32 个挂载 id 平铺，`verify.ps1` 直接读 |
-| `optional[]` | 可选件（当前 1 个：`dsh-purge-community`），默认不参与校验，`-IncludeOptional` 才读 |
+| `mountIds[]` | 31 个挂载 id 平铺，`verify.ps1` 直接读 |
+| `optional[]` | 可选件（当前 2 个：`dsh-boot-suite` `risk: none`、`dsh-purge-community` `risk: high`），默认不参与校验，`-IncludeOptional` 才读 |
 | `bundledNotToAdd[]` | 宿主自带 bundle，装了会打架 |
 | `retired[]` | 已淘汰，只在历史里留名 |
+
+## 自检（不需要宿主）
+
+```powershell
+pwsh -NoProfile -File ..\tests\manifest.Tests.ps1      # 清单不变量 + 绝对路径／密钥扫描
+pwsh -NoProfile -File ..\tests\boot-probe.Tests.ps1    # 探针判定矩阵（ready/timeout/exited/空日志/…）
+```
+
+改 `verify.ps1` 的判定规则必须同步 `boot-probe.Tests.ps1`；改 `plugins.json` 或 `install.ps1` 的包列表必须跑 `manifest.Tests.ps1`。CI（`.github/workflows/ci.yml`）跑的就是这两条加全量语法检查——**它不能替代真机 `-BootProbe`**。
 
 ## 维护
 
@@ -98,4 +123,4 @@ pwsh -NoProfile -File .\verify.ps1 -Profile <P>
 
 - 仅 Windows；两个脚本用 PowerShell 7 语法（`pwsh`）。
 - 桌面版的 CLI 必须是**与宿主同版本**的那一份；残留旧版本目录会产生假告警。
-- 第 9 条 `dsh-univer-office` 需要真 Chrome/Chromium；可选件 `dsh-purge-community` 不在 npm，见 `../optional/purge/`。
+- 第 9 条 `dsh-univer-office` 需要真 Chrome/Chromium；可选件 `dsh-purge-community` 不在 npm，见 `../optional/purge/`；`dsh-boot-suite` 在 npm，但要开机动画才装，见 `../optional/boot-suite/`。

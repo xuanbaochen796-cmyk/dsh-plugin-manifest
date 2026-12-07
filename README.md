@@ -2,14 +2,14 @@
 
 # DSH 插件清单
 
-**20 个实测在用的 DSH 第三方插件 ＋ 1 个可选件 —— 清单、安装脚本、验收脚本与设置快照**
+**19 个实测在用的 DSH 第三方插件 ＋ 2 个可选件 —— 清单、安装脚本、验收脚本与设置快照**
 
 ![baseline](https://img.shields.io/badge/baseline-DSH%200.2.2--rc.5-blue?style=flat-square)
 ![platform](https://img.shields.io/badge/platform-Windows%2010%2F11-0078D4?style=flat-square)
 ![shell](https://img.shields.io/badge/shell-PowerShell%207-5391FE?style=flat-square)
-![packages](https://img.shields.io/badge/packages-20-2ea44f?style=flat-square)
-![mount ids](https://img.shields.io/badge/mount%20ids-32-2ea44f?style=flat-square)
-![optional](https://img.shields.io/badge/optional-1-orange?style=flat-square)
+![packages](https://img.shields.io/badge/packages-19-2ea44f?style=flat-square)
+![mount ids](https://img.shields.io/badge/mount%20ids-31-2ea44f?style=flat-square)
+![optional](https://img.shields.io/badge/optional-2-orange?style=flat-square)
 
 [快速开始](#快速开始) · [插件总表](#插件总表) · [可选件](#可选件默认不装) · [目录结构](#目录结构) · [设置快照](#设置快照) · [获取帮助](#获取帮助) · [给 LLM 与 Agent 的部分](#第二部分给llm与agent看) · [故障排查](docs/troubleshooting.md)
 
@@ -25,7 +25,7 @@
 
 一台 Windows 11 机器上实测在用的 DSH（DeepSeek Harness）第三方插件集合，做成**照着跑就能装、装完能自验**的三件套，外加一份可选的设置快照。
 
-基线：DSH 桌面版 `0.2.2-rc.5`、Windows 11 22631、PowerShell 7.7.0、单 profile（`desktop`），2026-12-03 实测、2026-12-06 重定口径——**核心 20 个包 / 32 个挂载 id（30 启用 + 2 停用）**，另有 **1 个可选件**（`dsh-purge-community`，默认不装，见[可选件](#可选件默认不装)）。
+基线：DSH 桌面版 `0.2.2-rc.5`、Windows 11 22631、PowerShell 7.7.0、单 profile（`desktop`），2026-12-03 实测、2026-12-06 重定口径——**核心 19 个包 / 31 个挂载 id（29 启用 + 2 停用）**，另有 **2 个可选件**（`dsh-boot-suite` 无风险、`dsh-purge-community` 有风险，默认都不装，见[可选件](#可选件默认不装)）。
 
 ### 它解决什么问题
 
@@ -33,11 +33,20 @@ DSH 的第三方插件是散的：包散在 npm 与 GitHub，装法各不相同�
 
 这个仓把「一台机器上真实在跑的东西」固化成三件事：
 
-- **一份台账**：20 个包、32 个挂载 id、上游地址、用途、坑点，全落在一个 JSON 里；
+- **一份台账**：19 个包、31 个挂载 id、上游地址、用途、坑点，全落在一个 JSON 里；
 - **一套脚本**：装（先做回退点）、验（认挂载 id 不认返回码）、查依赖（含断网兜底）；
 - **一份快照**：插件设置与 `cordis.patch.yml` 的纯文本副本，不含凭据。
 
 **适用**：Windows 上用 DSH 桌面版、想一次装齐或迁移到新机器的人。**不适用**：其他平台、其他宿主版本——先看 [`docs/compat.md`](docs/compat.md) 的版本矩阵。
+
+### 风险与限制（先读）
+
+- **收录不等于安全**：这里的「收录」只表示「在某台机器上实测跑起来了」，不是安全审计结论。每个插件的代码由它自己的上游作者维护，本仓不含任何插件代码。
+- **第三方代码跑在你的账号下**：安装即从 npm／GitHub 取包，插件能读你 profile 里的配置、会话与工作区文件。装了不信任的插件，等价于把那部分权限交给它。逐条行为记录见 [`docs/OPTIONAL_PLUGIN_SECURITY.md`](docs/OPTIONAL_PLUGIN_SECURITY.md)（目前只覆盖可选件）。
+- **可选件默认不装，风险分档**：`dsh-boot-suite` 只换观感（`risk: none`）；`dsh-purge-community` 会改写宿主指令层、不在 npm、每次宿主升级要重装、卸载有残留（`risk: high`），**必须逐项确认**，不接受「一次性总授权」。见 [`optional/README.md`](optional/README.md)。
+- **没有可用性承诺**：单人维护，无 SLA。CI 只跑静态与单元检查（语法、清单不变量、探针判定矩阵），**不能替代**真机 `verify.ps1 -BootProbe`。
+- **责任与法律边界**：[`DISCLAIMER.md`](DISCLAIMER.md) 写明本仓担保什么、不担保什么；许可证是 MIT。免责声明不能免除法律强制规定的责任，也不构成法律意见——商用或对外分发前请自行做合规判断。
+- **安全问题走私密渠道**：[`SECURITY.md`](SECURITY.md)，不要先开公开 Issue。
 
 ### 为什么不是一份 `package.json`
 
@@ -56,7 +65,7 @@ cd toolchain
 pwsh -NoProfile -File .\check-toolchain.ps1        # 末行 RESULT: OK 即齐
 ```
 
-**1. 装核心 20 个**
+**1. 装核心 19 个**
 
 ```powershell
 cd ..\plugin-manifest
@@ -79,6 +88,17 @@ pwsh -NoProfile -File .\verify.ps1 -Profile desktop -TwinProfile `
 
 看到 `RESULT: OK` 才算装完。装了可选件再加 `-IncludeOptional`。
 
+判定现在分四行：`install`（包数）／`mount`（31 个 id 各 1 行、无 `incompatible`）／`boot`（启动探针）／`overall`。默认不跑探针，`boot` 行会写 `probe not run`，`overall` 不含它。
+
+想连「挂上了但 import 崩了」一起核，再跑一次（多花 20–40 秒，会真启动一个临时 profile）：
+
+```powershell
+pwsh -NoProfile -File .\verify.ps1 -Profile desktop -TwinProfile `
+  -DshCli 'C:\Program Files\DSH\resources\runtime\cli\bin\dsh.cmd' -BootProbe
+```
+
+装了可选件再加 `-IncludeOptional`，两个开关可以同时给。
+
 ### 插件总表
 
 | # | 安装标识 | 挂载 id | 用途 |
@@ -98,11 +118,10 @@ pwsh -NoProfile -File .\verify.ps1 -Profile desktop -TwinProfile `
 | 13 | `@michengai/dsh-btw` | `michengai-btw` | 一次性只读旁问 `/btw` |
 | 14 | `dsh-ops` | `dsh-ops` | Windows bash／PowerShell 7 ＋ Rust 高速读写检索工具面 |
 | 15 | `dsh-rewind-plugin` | `dsh-rewind-plugin` | 同窗口对话回退（↶ `/rewind` `/undo`） |
-| 16 | `dsh-boot-suite` | `dsh-boot-suite` | 开机动画与启动模板（桌面窗口） |
-| 17 | `@changfenhuang/dsh-genui` | `genui` | 生成式 UI（`dsh-ui` 围栏：表格／图表／表单／mermaid／3D） |
-| 18 | `@michengai/dsh-skills-manager` | `skills-manager` | 技能管理面板 |
-| 19 | `@copylee/dsh-computer-use` | `copylee-computer-use` | 电脑操作工具面（`computer`／`windows`／`ui_elements` 等） |
-| 20 | `dsh-unlag` | `dsh-unlag`、`hmr` | 桌面端刷新按钮 |
+| 16 | `@changfenhuang/dsh-genui` | `genui` | 生成式 UI（`dsh-ui` 围栏：表格／图表／表单／mermaid／3D） |
+| 17 | `@michengai/dsh-skills-manager` | `skills-manager` | 技能管理面板 |
+| 18 | `@copylee/dsh-computer-use` | `copylee-computer-use` | 电脑操作工具面（`computer`／`windows`／`ui_elements` 等） |
+| 19 | `dsh-unlag` | `dsh-unlag`、`hmr` | 桌面端刷新按钮 |
 
 上游仓库、每个包的完整 id 列表与备注见 [`plugin-manifest/plugins.json`](plugin-manifest/plugins.json)；逐条说明见 [`docs/plugins.md`](docs/plugins.md)。
 
@@ -110,9 +129,21 @@ pwsh -NoProfile -File .\verify.ps1 -Profile desktop -TwinProfile `
 
 ### 可选件：默认不装
 
+可选件分两类：**无风险**的只换观感，**有风险**的会动宿主指令层。默认都不装。
+
+#### 无风险 · `dsh-boot-suite`（开机动画）
+
+挂载 id：`dsh-boot-suite`。只影响桌面 App 的启动动画、聊天背景与 iframe 启动模板，**不改任何宿主文件**；不想要开机动画就不装。
+
+- 文档：[`optional/boot-suite/README.md`](optional/boot-suite/README.md)
+- 安装：`pwsh -NoProfile -File .\optional\boot-suite\install.ps1 -Profile desktop`
+- 装完验收：`verify.ps1 ... -IncludeOptional`
+
+#### 有风险 · `dsh-purge-community`（提示词清洗）
+
 `dsh-purge-community`（挂载 id：`dsh-purge`、`dsh-purge-redteam`、`dsh-purge-presets`、`dsh-purge-redteam-store`、`dsh-purge-redteam-ui`）——提示词／规则清洗与管理、演练台、unrestricted 预设。
 
-它**不在核心 20 条里**，因为代价与核心插件不同：会改宿主指令层与宿主文件、不在 npm、宿主每次升级都要重装、卸载有残留。**装前先读风险与免责**：
+它**不在核心 19 条里**，因为代价与核心插件不同：会改宿主指令层与宿主文件、不在 npm、宿主每次升级都要重装、卸载有残留。**装前先读风险与免责**：
 
 - 文档：[`optional/purge/README.md`](optional/purge/README.md)（法律风险、安装风险、声明）
 - 安装：`pwsh -NoProfile -File .\optional\purge\install.ps1 -Profile desktop -IAcceptRisk`（不带 `-IAcceptRisk` 只打印风险摘要并退出）
@@ -123,14 +154,16 @@ pwsh -NoProfile -File .\verify.ps1 -Profile desktop -TwinProfile `
 ```text
 02-DSH插件清单/
 ├─ README.md                       ← 本文件（仓库入口）
-├─ 插件名单.md                      ← 20 个包名，一行一个
+├─ 插件名单.md                      ← 19 个包名，一行一个
 ├─ plugin-manifest/                ← 事实层 + 执行层 + 验证层
 │  ├─ plugins.json                 ← 台账：包 → 挂载 id → 用途 → 上游；optional[] 存可选件
 │  ├─ install.ps1                  ← 逐条安装（只写包名，装前做回退点）
 │  ├─ verify.ps1                   ← 逐 id 精确核对，打印 RESULT: OK
 │  └─ README.md                    ← 两个脚本的参数、行为与通过标准
-├─ optional/
-│  └─ purge/                       ← 可选件 dsh-purge-community：README.md（风险与声明）＋ install.ps1
+├─ optional/                      ← 可选件，默认都不装
+│  ├─ README.md                    ← 两类可选件的索引（无风险／有风险）
+│  ├─ boot-suite/                  ← 无风险：开机动画（README.md ＋ install.ps1）
+│  └─ purge/                       ← 有风险：dsh-purge-community（README.md 风险与声明 ＋ install.ps1）
 ├─ toolchain/                      ← 依赖体检与补装（pwsh 7 / Python / pypdf）
 │  ├─ check-toolchain.ps1          ← 只查不改，末行 RESULT: OK / FAIL
 │  ├─ setup-toolchain.ps1          ← 联网补装（-Offline 用本地安装包）
@@ -164,12 +197,16 @@ pwsh -NoProfile -File .\verify.ps1 -Profile desktop -TwinProfile `
 
 ### 验收标准
 
-`verify.ps1` 只在三条同时成立时打印 `RESULT: OK`（加 `-BootProbe` 则第四条也要成立）：
+`verify.ps1` 打印四行判定，只有 `overall : OK` 才算装完：
 
-- 32 个挂载 id 在 `--dump-config` 里**各恰好 1 行**（`-IncludeOptional` 时再加可选件的 5 条）；
-- `dsh plugin list` 全程无 `incompatible with`；
-- `packages listed : 20`（`-IncludeOptional` 时 21）；
-- 加 `-BootProbe` 时：真启动一次 profile，启动报告里 `did not activate` 为 0。
+| 行 | 判据 | 失败含义 |
+| --- | --- | --- |
+| `install` | `packages listed : 19`（`-IncludeOptional` 时 21） | 装漏，或被别的 `add` 重算掉 |
+| `mount` | 31 个挂载 id 在 `--dump-config` 里**各恰好 1 行**（`-IncludeOptional` 时再加可选件 6 条）；`dsh plugin list` 无 `incompatible with` | 被兼容门禁静默拒挂 |
+| `boot` | `-BootProbe` 时：真启动一次，状态必须是 `ready`，日志里出现 `dsh web: http`，`did not activate` 为 0，`failed to import` 为 0 | 挂上了但启动时崩了 |
+| `overall` | 上面三项（未跑探针时两项）全 OK | —— |
+
+`boot` 是**失败关闭**的：探针没拿到 `ready`、日志为空、状态行缺失或无法识别，一律算失败；没加 `-BootProbe` 时它显示 `probe not run (-BootProbe off) -> not checked`，`overall` 不把「没检查」当通过。
 
 手动核对时**别用宽匹配**：`id: univer` 会把 `univer-viewer` 也算进去；整份 dump 的行数随宿主浮动，只认 id。
 
@@ -178,14 +215,21 @@ pwsh -NoProfile -File .\verify.ps1 -Profile desktop -TwinProfile `
 | 文档 | 内容 |
 | --- | --- |
 | [`plugin-manifest/README.md`](plugin-manifest/README.md) | 两个脚本的参数、行为、`plugins.json` 字段、维护要点 |
-| [`optional/purge/README.md`](optional/purge/README.md) | 可选件的法律风险、安装风险、声明与卸载 |
+| [`optional/README.md`](optional/README.md) | 两类可选件的索引：无风险（boot-suite）与有风险（purge） |
+| [`optional/boot-suite/README.md`](optional/boot-suite/README.md) | 无风险可选件：开机动画的装／卸与回退 |
+| [`optional/purge/README.md`](optional/purge/README.md) | 有风险可选件：法律风险、安装风险、声明与卸载 |
 | [`toolchain/README.md`](toolchain/README.md) | 依赖体检／补装／离线包的用法 |
 | [`configs/README.md`](configs/README.md) | 设置快照的六个文件、三条路线、落点、不要抄什么 |
 | [`docs/plugin-configs.md`](docs/plugin-configs.md) | 各插件的配置位置与前置细节、门禁／热挂载／选型理由 |
-| [`docs/plugins.md`](docs/plugins.md) | 20 个插件逐条 + 可选件：挂载 id、用途、上游、踩坑点 |
+| [`docs/plugins.md`](docs/plugins.md) | 19 个插件逐条 + 两类可选件：挂载 id、用途、上游、踩坑点 |
 | [`docs/troubleshooting.md`](docs/troubleshooting.md) | 常见现象 → 原因 → 处置，含强制豁免与换宿主版本清单 |
 | [`docs/compat-0.2.3-alpha.4.md`](docs/compat-0.2.3-alpha.4.md) | 0.2.3-alpha.4 实测：dsh-ops 门禁豁免、better-sidebar 失败、首屏授权动画（历史快照） |
 | [`docs/compat.md`](docs/compat.md) | 版本兼容性审查：20 包 × 两代宿主的矩阵、engines／exports 两道门、升级 checklist（2026-12-06 两次实测带日期） |
+| [`DISCLAIMER.md`](DISCLAIMER.md) | 责任与使用边界：本仓担保什么、不担保什么、免责声明不能做什么 |
+| [`SECURITY.md`](SECURITY.md) | 漏洞报告渠道（私密 Advisory 优先）、响应阶段、安全边界与不在范围 |
+| [`CONTRIBUTING.md`](CONTRIBUTING.md) | 收录门槛与 9 步流程、脚本硬规则、本地自检、发布由维护者执行 |
+| [`CHANGELOG.md`](CHANGELOG.md) | 按版本记录的变更（Unreleased 与 v1.1.0／v1.0.0） |
+| [`docs/OPTIONAL_PLUGIN_SECURITY.md`](docs/OPTIONAL_PLUGIN_SECURITY.md) | 两个可选件的独立安全审查记录：来源、权限、网络、许可、结论与置信度 |
 
 ### 基线
 
@@ -195,7 +239,7 @@ pwsh -NoProfile -File .\verify.ps1 -Profile desktop -TwinProfile `
 | 系统 | Windows 11 22631（x64） |
 | Shell | PowerShell 7.7.0（`pwsh`） |
 | profile | `desktop`（单 profile） |
-| 实测 | 2026-12-03；核心 20 包／32 挂载 id（30 启用 + 2 停用）＋ 1 可选件 |
+| 实测 | 2026-12-03；核心 19 包／31 挂载 id（29 启用 + 2 停用）＋ 2 可选件（boot-suite／purge） |
 
 ### 不含什么
 
@@ -218,12 +262,14 @@ pwsh -NoProfile -File .\verify.ps1 -Profile desktop -TwinProfile `
 | --- | --- |
 | 维护 | xuan（单人） |
 | 更新触发 | 宿主升级、插件换代、踩到新坑 |
-| 最近更新 | 2026-12-06（`v1.1.0`：`-BootProbe` 启动探针、版本兼容性审查） |
+| 最近更新 | 2026-12-07（未发布：启动探针失败关闭、安装版本快照、可选件安全审查、CI 与 Issue／PR 模板、免责声明） |
 | 贡献 | 欢迎 Issue 与 PR；改清单前先读第二节 §4 的六步，否则 INV-1～INV-3 必破 |
 
 ### 声明
 
 本仓只含清单、安装与验收脚本、设置快照，**不含任何插件代码**。各插件版权与许可归其上游作者，安装即从上游取包。可选件另有独立声明，见 [`optional/purge/README.md`](optional/purge/README.md)。基线数据来自单机实测，版本升级后请按 [`docs/troubleshooting.md`](docs/troubleshooting.md) 的清单重验。
+
+完整的责任与使用边界见 [`DISCLAIMER.md`](DISCLAIMER.md)：本仓不对任何第三方插件的行为、许可或数据处置作担保；可选件的风险另见各自的 `README.md`。
 
 许可证：[`LICENSE`](LICENSE) 为 MIT，覆盖本仓的清单、脚本与文档；它不改变任何插件的上游许可，也不覆盖 `optional/purge/` 那份独立声明。
 
@@ -247,6 +293,11 @@ pwsh -NoProfile -File .\verify.ps1 -Profile desktop -TwinProfile `
 | `plugin-manifest/plugins.json` | 事实层；`counts` 必须与数组长度自洽 | 高：任何增删都要连带改 4 处（见 §4） |
 | `plugin-manifest/install.ps1` | 执行层；`$pkgs` 是**硬编码数组**，JSON 变了它必须手动同步 | 高 |
 | `plugin-manifest/verify.ps1` | 验证层；读 JSON，逐 id 精确计数 | 中 |
+| `plugin-manifest/lib/boot-probe.ps1` | 启动探针的判定逻辑（纯函数，输入状态与日志文本，输出 `Passed`／`Problems`）；`verify.ps1` dot-source 它 | 中：改判定规则必须同步 `tests/boot-probe.Tests.ps1` |
+| `tests/*.Tests.ps1` | 两套离线自检：`manifest.Tests.ps1`（清单不变量与安全性扫描）、`boot-probe.Tests.ps1`（探针判定矩阵） | 低：新增不变量时加断言 |
+| `.github/workflows/ci.yml`、`.github/ISSUE_TEMPLATE/`、`.github/PULL_REQUEST_TEMPLATE.md` | CI 与协作模板；CI 只跑语法、两套测试与 JSON 解析 | 低 |
+| `DISCLAIMER.md`、`SECURITY.md`、`CONTRIBUTING.md`、`CHANGELOG.md` | 责任边界／漏洞渠道／收录流程／变更记录 | 中：改流程要同步 §4 |
+| `docs/OPTIONAL_PLUGIN_SECURITY.md` | 可选件安全审查记录；每个 `optional[]` 条目都必须在这里有一条 | 中：新增可选件必须补 |
 | `plugins.json` 的 `optional[]` | 可选件台账；id 不得出现在 `mountIds[]` | 中 |
 | `optional/purge/install.ps1` | 可选件安装器；**必须** `-IAcceptRisk` 才动手 | 中 |
 | `toolchain/*.ps1` | 依赖体检／补装／离线包；只动本机运行时，不碰 profile | 低 |
@@ -259,8 +310,8 @@ pwsh -NoProfile -File .\verify.ps1 -Profile desktop -TwinProfile `
 
 - **INV-1 包数五处一致**：`counts.packages` == `packages.length` == `install.ps1` 的 `$pkgs` 条数 == `插件名单.md` 行数 == 根 README「插件总表」数据行数。
 - **INV-2 id 集合自洽**：`counts.mountIds` == `mountIds.length`；`packages[].ids` 的并集 == `mountIds` 集合；无重复、无空串。
-- **INV-3 启停相加**：`counts.enabled + counts.disabled` == `counts.mountIds`（当前 30 + 2 = 32）。
-- **INV-4 可选件隔离**：`optional[].ids` 与 `mountIds[]` 无交集；`verify.ps1` 默认不核它们，只有 `-IncludeOptional` 才并入并把期望包数 +1。
+- **INV-3 启停相加**：`counts.enabled + counts.disabled` == `counts.mountIds`（当前 29 + 2 = 31）。
+- **INV-4 可选件隔离**：`optional[].ids` 与 `mountIds[]` 无交集；`verify.ps1` 默认不核它们，只有 `-IncludeOptional` 才并入，并按 `optional[]` 的条数把期望包数加上去（当前 2 条）。
 - **INV-5 精确匹配**：验收用 `^\s*- id: <id>\s*$`；禁止 `-match`／`-like` 宽匹配（`id: univer` 会吃掉 `univer-viewer`）。
 - **INV-6 装前回退点**：任何 `dsh plugin add` 之前必须备份 `package.json`、`pnpm-lock.yaml`、`pnpm-workspace.yaml`、`cordis.patch.yml`、`cordis.yml` 到 `.backup-<profile>-<ts>`。
 - **INV-7 不锁版本**：安装标识只写包名（`file:`／`github:` 除外，属可选件与本地件）。
@@ -276,7 +327,7 @@ pwsh -NoProfile -File .\toolchain\check-toolchain.ps1            # 末行 RESULT
 pwsh -NoProfile -File .\toolchain\setup-toolchain.ps1 [-Offline]
 # 在联网机器预下载离线包（约 137 MB）
 pwsh -NoProfile -File .\toolchain\fetch-offline.ps1
-# 安装核心 20 个
+# 安装核心 19 个
 pwsh -NoProfile -File .\plugin-manifest\install.ps1 -Profile desktop -DshCli <dsh.cmd>
 # 验收（核心）
 pwsh -NoProfile -File .\plugin-manifest\verify.ps1 -Profile desktop -TwinProfile -DshCli <dsh.cmd>
@@ -284,7 +335,14 @@ pwsh -NoProfile -File .\plugin-manifest\verify.ps1 -Profile desktop -TwinProfile
 pwsh -NoProfile -File .\plugin-manifest\verify.ps1 -Profile desktop -TwinProfile -DshCli <dsh.cmd> -IncludeOptional
 # 验收＋真启动（额外核 did not activate，慢 20-40 秒）
 pwsh -NoProfile -File .\plugin-manifest\verify.ps1 -Profile desktop -TwinProfile -DshCli <dsh.cmd> -BootProbe
-# 可选件安装（无 -IAcceptRisk 只打印风险并 exit 2）
+# 按锁定文件装（记录过的版本快照；写法见 plugin-manifest/README.md）
+pwsh -NoProfile -File .\plugin-manifest\install.ps1 -Profile desktop -LockFile <install-snapshot.json>
+# 两套离线自检（不需要宿主，CI 跑的就是这两条）
+pwsh -NoProfile -File .\tests\manifest.Tests.ps1                  # 末行 RESULT: OK，失败 exit 1
+pwsh -NoProfile -File .\tests\boot-probe.Tests.ps1                # 末行 RESULT: OK
+# 可选件 · 无风险（开机动画，不带风险门）
+pwsh -NoProfile -File .\optional\boot-suite\install.ps1 -Profile desktop
+# 可选件 · 有风险（无 -IAcceptRisk 只打印风险并 exit 2）
 pwsh -NoProfile -File .\optional\purge\install.ps1 -Profile desktop -IAcceptRisk
 ```
 
@@ -294,7 +352,7 @@ pwsh -NoProfile -File .\optional\purge\install.ps1 -Profile desktop -IAcceptRisk
 2. `install.ps1`：同步 `$pkgs`（INV-1），必要时改 usage 注释里的条数与 next steps 文案。
 3. `plugins.json` 的 `counts` 自检：跑一遍 `node -e` 或等价脚本确认 INV-1/2/3 三条成立。
 4. `插件名单.md`（一行一个包名）、根 `README.md` 插件总表、`docs/plugins.md` 对应条目——三处同步。
-5. 跑 `verify.ps1`（真机、真 profile）到 `RESULT: OK`；没条件跑就**明确写出未验证**，不要声称通过。
+5. 先跑 `tests/manifest.Tests.ps1` 与 `tests/boot-probe.Tests.ps1`（离线、秒级），再跑 `verify.ps1 -BootProbe`（真机、真 profile）到 `overall : OK`；没条件跑就**明确写出未验证**，不要声称通过。
 6. 若属跨仓／改规则／删除／有争议，另写工作区留痕（`log/年-月/月-日.md` 四段骨架）。
 
 可选件的增删另走 `optional[]`：把条目从 `packages`／`mountIds` 移出或移入，`counts` 相应变化，`verify.ps1` 不需要改（`-IncludeOptional` 自动读 `optional[]`）。
@@ -308,6 +366,10 @@ pwsh -NoProfile -File .\optional\purge\install.ps1 -Profile desktop -IAcceptRisk
 | `incompatible with` 非 0 | 版本与宿主不匹配 | 按 `docs/troubleshooting.md` 的换版本清单处理，别硬改 JSON |
 | `packages listed : 19`（少 1） | 装漏或被别的 `add` 重算掉 | 重跑 `install.ps1`，它幂等 |
 | `activation : 1`（`-BootProbe`） | 某个 entry 挂上了但 import 崩了（依赖导出被宿主收窄） | 看探针打印的 `failed to import` 原文；降级／升级该插件，或临时 `dsh plugin remove <包>` |
+| `boot : FAIL (state=timeout)` | 探针在超时内没看到 `dsh web: http`（首次启动慢、端口被占、宿主启动即崩） | 调大 `-BootTimeout` 重试；仍失败就看探针打印的日志尾部，按 `docs/troubleshooting.md` 处理 |
+| `boot : FAIL (state=exited)`／`state 空` | 进程提前退出或状态行缺失 | 失败关闭：不看 activation 计数，直接按启动失败排查 |
+| `install.ps1 -LockFile` exit 2 | 锁定模式下有包版本与快照不一致（版本漂移） | 这是设计行为：看 `version drift:` 警告行，决定重装锁定版本还是更新快照 |
+| `tests/manifest.Tests.ps1` FAIL | 清单不变量被破坏（包数四处不一致、optional 泄漏、缺文档、出现绝对路径） | 按打印的 FAIL 项逐条修；它比 README 严格，别绕过 |
 | `install.ps1` exit 1 | 至少一个包安装失败 | 看末尾 summary 的 tag，单独重装该包 |
 | `optional/purge/install.ps1` exit 2 | 没给 `-IAcceptRisk` | 这是设计行为：先读 `optional/purge/README.md` 再决定 |
 | `check-toolchain.ps1` RESULT: FAIL | 缺 pwsh 7／Python／pypdf | 跑 `setup-toolchain.ps1`（或离线包）后重查，**新开终端**再看 PATH |

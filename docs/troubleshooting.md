@@ -59,6 +59,22 @@ $env:UNIVER_RENDER_BROWSER = 'C:\Program Files\Google\Chrome\Application\chrome.
 
 不再用就手工删，删前用 `(Get-Item <路径>).FullName` 对一下路径。
 
+## `boot : FAIL` 但 19 个插件全都在（宿主配置漂移）
+
+**现象**：`verify.ps1 -TwinProfile -BootProbe` 打印 `boot : state ready, activation 1 … -> FAIL`，警告行类似：
+
+```text
+llm-deepseek-account (@deepseek-ai/dsh-llm-deepseek-account): Error: llm-deepseek-account:
+models is no longer configurable; the account /models listing supplies the catalog.
+Remove models from this entry and adjust single models with modelOverrides.<model id>
+```
+
+**原因**：不是第三方插件，是宿主自带条目 `llm-deepseek-account` 的配置过期——`cordis.yml` 里还留着 `models` 键，新版宿主已经不再接受（模型目录改由账号 `/models` 提供）。`mount` 行照样全绿，因为 `--dump-config` 不 import。
+
+**处置**：从该 profile 的 `cordis.yml` 里删掉 `models` 键（要按模型微调就改用 `modelOverrides.<model id>`），再跑一次探针。这是宿主配置漂移，**不要**去改 `plugins.json` 或卸载插件。
+
+同类情况：任何 `skipping profile bundle … cannot resolve profile bundle` 也算 `boot` 失败——那是依赖没装进 profile（`node_modules` 缺包），不是 import 崩。
+
 ## 0.2.3-alpha.4 起 better-sidebar 加载失败
 
 现象：宿主启动日志出现
