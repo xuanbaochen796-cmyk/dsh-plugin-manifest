@@ -185,7 +185,7 @@ import { foldSurface, isSurfaceEligibleType } from "@deepseek-ai/dsh-session/sur
 ## 5 · 升级宿主 checklist（八步）
 
 1. **别原地升级**：新宿主建新 profile（`dsh --profile <new> …`），旧 profile 留着当回退。
-2. 记下旧 profile 的 `package.json` 依赖范围（20 条）——这是唯一可复现的版本快照，`plugins.json` 故意不锁版本。
+2. 记下旧 profile 的 `package.json` 依赖范围（19 条核心 ＋ 可选件）——这是可回放的直接依赖快照（间接依赖不锁），`plugins.json` 本身故意不锁版本。
 3. `plugin-manifest/install.ps1 -Profile <new> -DshCli <新 dsh.cmd>` —— 看 `failed` 是 0 还是 N。
 4. 有 `incompatible with` 的：先查 npm 有没有新版；没有再判断能否 `allow-version`（§6），并在 log 里写明豁免理由。
 5. `verify.ps1 -Profile <new> -DshCli <新 dsh.cmd>` —— 静态四条。

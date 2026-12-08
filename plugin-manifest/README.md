@@ -11,7 +11,7 @@
 | --- | --- | --- |
 | `plugins.json` | 事实层 | 19 个包 → 挂载 id → 用途 → 上游；附 31 个挂载 id 平铺清单、2 个可选件（`optional[]`）、7 个宿主自带 bundle（不要装）、4 个已淘汰插件 |
 | `install.ps1` | 执行层 | 先校宿主版本与锁文件，再做回退点，然后逐条 `dsh plugin add`（默认只写包名，`-LockFile` 时写 `包名@版本`）；单条失败不中断 |
-| `verify.ps1` | 验证层 | 读 `plugins.json`，按**包名与版本**核对 `dsh plugin list`（缺失／多余／drift 分别报），再用 `--dump-config` 对 31 个挂载 id 逐个**精确计数**；可选件用 `-IncludeOptional`（全选）或 `-OptionalName`（逐个）；桌面版用孪生 profile；`-BootProbe` 真启动一次核 `did not activate` |
+| `verify.ps1` | 验证层 | 读 `plugins.json`，按**包名与版本**核对 `dsh plugin list`（缺失／多余／drift 分别报），再用 `--dump-config` 对 31 个挂载 id 逐个**精确计数**；可选件用 `-IncludeOptional`（全选）或 `-OptionalName`（逐个）；`-LockFile` 只按核心 19 包判锁，未点名的可选件既不要求入锁也不算多余；桌面版用孪生 profile；`-BootProbe` 真启动一次核 `did not activate`，并在 `ready` 后查进程存活与 `dsh web: http` 可达 |
 
 ## 安装
 
@@ -32,9 +32,10 @@ pwsh -NoProfile -File .\install.ps1 -Profile <P>
 | `-Registry` | `https://registry.npmmirror.com/` | 传 `''` 用官方 npm 源 |
 | ~~`-PurgeTarball`~~ | — | 已移除：`dsh-purge-community` 改为可选件，见下一节 |
 | `-BackupRoot` | profile 上级目录 | 回退点放在哪 |
-| `-LockFile` | 空 | 锁定安装：读一份版本快照（本脚本写出的 `install-snapshot.json`，或 `{ "packages": { "包名": "版本" } }`），按 `包名@版本` 安装。**必须覆盖全部 19 个核心包**：缺项、多项、空版本、重复项都会在动手前列出并中止 |
+| `-LockFile` | 空 | 锁定安装：读一份版本快照（本脚本写出的 `install-snapshot.json`，或 `{ "packages": { "包名": "版本" } }`），按 `包名@版本` 安装。**必须覆盖全部 19 个核心包**：缺项、空版本、重复项都会在动手前列出并中止；`optional[]` 里的可选件可以写进锁（不算多余），不写也不报错 |
 | `-AllowIncompatibleHost` | 关 | 已知不兼容的宿主（如 0.2.3-alpha.4）默认拒绝安装；确要试才加这个开关 |
-| `-SnapshotPath` | 回退点目录下的 `install-snapshot.json` | 装完把**实际装上的版本**写成快照；传 `''` 则不写 |
+| `-SnapshotPath` | 回退点目录下的 `install-snapshot.json` | 装完把**实际装上的版本**写成快照；传 `''` 等同没传，会回退到默认路径 |
+| `-NoSnapshot` | 关 | 不写版本快照（版本自己管时用） |
 
 脚本行为：
 
@@ -42,7 +43,7 @@ pwsh -NoProfile -File .\install.ps1 -Profile <P>
 2. **再校锁文件**（`-LockFile`）：`lib/lock.ps1` 检查缺项、多余项、空版本与重复项，任何一条都逐行列出并以 exit 1 结束——**不退回 latest**，也不建回退点。
 3. 做回退点 `backup-<profile>-<yyyyMMdd-HHmmss>`，复制 `package.json`、`pnpm-lock.yaml`、`pnpm-workspace.yaml`、`cordis.patch.yml`、`cordis.yml`。
 4. 逐条 `& $DshCli plugin --profile <P> add <包名|包名@版本> [--registry ...]`；`$LASTEXITCODE -ne 0` 记入 `$failed` 并继续下一条。
-5. 装完写版本快照（默认落在本次回退点目录里）：`profile`／`mode`／`registry`／`dshVersion`／`hostCompat`／`lockFile`／`locksTransitiveDependencies: false`／`generatedAt`／`packages[{ name, version, installed }]`。下次换机复现时把它交给 `-LockFile` 就是同一套版本。
+5. 装完写版本快照（默认落在本次回退点目录里；`-NoSnapshot` 关闭，`-SnapshotPath` 改路径）：`profile`／`mode`／`registry`／`dshVersion`／`hostCompat`／`lockFile`／`locksTransitiveDependencies: false`／`generatedAt`／`packages[{ name, version, installed }]`。下次换机复现时把它交给 `-LockFile` 就是同一套版本。
 6. 锁定模式装完逐条比对实际版本，不一致打 `version drift` 并 `exit 2`；有包安装失败 `exit 1`；末尾汇总并打印 next steps。
 
 > 快照是「记录」，不是「可重建保证」：插件版本会下架、依赖会被上游重算，`-LockFile` 只是把漂移暴露出来，不保证装得上。
@@ -73,9 +74,9 @@ pwsh -NoProfile -File .\verify.ps1 -Profile <P>
 
 | 行 | 判据 |
 | --- | --- |
-| `install` | 按名核对：19 个核心包都在、无多余包；给了 `-LockFile` 时还要求版本一致（`-IncludeOptional` 时 21，`-OptionalName` 时按点名加） |
+| `install` | 按名核对：19 个核心包都在、无多余包；`-IncludeOptional` 时 21、`-OptionalName` 时按点名加。装了但没点名的可选件算「范围外」，只打一行 `note`，不判 FAIL。给了 `-LockFile` 时还要求核心包版本一致，未入锁的可选件只打软警告 |
 | `mount` | 31 个 `mountIds` 在 dump 里**各恰好 1 行**（`-IncludeOptional` 时再加 6 条）；`dsh plugin list` 无 `incompatible with` |
-| `boot` | `-BootProbe` 时：状态必须 `ready`、日志里有 `dsh web: http`、`did not activate` 为 0、`failed to import` 为 0、无法解析的 profile bundle 为 0 |
+| `boot` | `-BootProbe` 时：状态必须 `ready`、日志里有 `dsh web: http`、`ready` 之后 3 秒进程仍存活、`dsh web: http` 能取到且 5 秒内返回、`did not activate` 为 0、`failed to import` 为 0、无法解析的 profile bundle 为 0 |
 | `overall` | 上面全 OK（未跑探针时不含 `boot`） |
 
 **`boot` 是失败关闭的**：判定逻辑抽在 `lib/boot-probe.ps1` 的 `Get-BootProbeReport` 里，输入只有「状态」和「日志文本」，输出 `Passed`／`Problems`／`FailLines`。未知状态、空日志、超时、进程提前退出、日志里没有 `dsh web: http`、任何 `failed to import`、任何 `cannot resolve profile bundle`——一律算失败，不会因为「`did not activate` 是 0」就放过。没到 `ready` 时它会把日志最后几行以 `log tail:` 打出来；没激活的条目会把那行 `Error:` 原文打出来（否则只看到「1 条没激活」等于什么都没说）。超时由 `-BootTimeout`（默认 120 秒）控制。
@@ -89,7 +90,7 @@ pwsh -NoProfile -File .\verify.ps1 -Profile <P>
 - **认 id 不认 add 成功**：新版宿主有兼容门禁，`add` 成功仍可能在启动时被静默拒挂。
 - **整行匹配**：`id: univer` 用宽匹配会把 `univer-viewer` 之类算进去，所以逐 id 用 `^\s*- id: <id>\s*$` 计数，必须 `== 1`。
 
-孪生 profile（`-TwinProfile`）：建 `<profile>-verify`，复制 5 个配置文件，`node_modules` 用 **junction** 指回原 profile，dump 完用 `cmd /c rmdir` 拆链。**禁止对它跑 `Remove-Item -Recurse`**（会顺着链接删掉真 profile 的 `node_modules`）。
+孪生 profile（`-TwinProfile`）：建 `<profile>-verify`，复制 5 个配置文件，`node_modules` 用 **junction** 指回原 profile，dump 完用 `cmd /c rmdir` 拆链，拆完必须复核真 profile 的 `node_modules` 还在——拆不掉就立即抛错停下，**绝不 `Remove-Item -Recurse`**（会顺着链接删掉真 profile 的 `node_modules`）。
 
 ## plugins.json 字段
 
@@ -125,4 +126,5 @@ pwsh -NoProfile -File ..\tests\boot-probe.Tests.ps1    # 探针判定矩阵（re
 
 - 仅 Windows；两个脚本用 PowerShell 7 语法（`pwsh`）。
 - 桌面版的 CLI 必须是**与宿主同版本**的那一份；残留旧版本目录会产生假告警。
+- `dsh plugin list` 报的版本可能比 `node_modules` 里的旧（实测 billion-context：list 0.1.218 / 目录 0.1.219）。锁文件按 `list` 的输出生成才不会假报 `version drift`；要确认真实版本看 `node_modules/<包>/package.json`。
 - 第 9 条 `dsh-univer-office` 需要真 Chrome/Chromium；可选件 `dsh-purge-community` 不在 npm，见 `../optional/purge/`；`dsh-boot-suite` 在 npm，但要开机动画才装，见 `../optional/boot-suite/`。

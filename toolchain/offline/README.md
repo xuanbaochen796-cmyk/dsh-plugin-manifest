@@ -39,4 +39,5 @@ Get-Content .\SHA256SUMS.txt | ForEach-Object {
 - Release 附件里**不放** pwsh 的 MSI（108 MB，本机网络拉取只有十几 KB/s，容易失败）；有网时用 `winget install --id Microsoft.PowerShell` 或 Microsoft Store，断网时自行把这个 MSI 拷进本目录。
 - Python 包要选与目标机架构一致的（`amd64` / `arm64`）。
 - `pypdf` 只需要一个 wheel；`fetch-offline.ps1` 用 `pip download --no-deps` 取当前最新。
+- `SHA256SUMS.txt` 只能证明「拷过来没坏」：它是下载后在本机算的，和它自己对得上不代表来源可信；要防篡改得拿上游发布的哈希或签名来比。
 - 这些文件体积大（约 137 MB），别提交进 git；跨机器转移用 U 盘／网盘。

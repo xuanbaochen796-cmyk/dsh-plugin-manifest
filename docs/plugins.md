@@ -86,6 +86,7 @@
 - 挂载 id：`web-search-free`
 - 用途：免 API key 的搜索 provider，接管宿主 `web` 节（`searchProvider: ddg`、`fetchProvider: fs-quality-fetch`）
 - 上游：npm；`github.com/DDDMUC/dsh-free-search`
+- 安全注意：它的 `web_fetch` 对 URL 不做内网／元数据地址拦截（上游行为，本仓不含其源码）。别把不可信的目标交给它抓，也别在能访问内网或云元数据的机器上跑不可信的抓取任务。
 
 ### 9 · `dsh-univer-office` — Office / Univer
 

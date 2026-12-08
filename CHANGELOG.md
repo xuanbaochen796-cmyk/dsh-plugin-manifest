@@ -2,6 +2,26 @@
 
 格式：`## vX.Y.Z — YYYY-MM-DD` + 变更；版本号跟 git tag 对齐，未发布内容记在 `## Unreleased`。**每节标题下一行必须写 `tested-with: DSH <版本>`**（可多值），规则见 `CONTRIBUTING.md` §6。
 
+## Unreleased
+tested-with: DSH 0.2.2-rc.5
+
+### 修复（判定加严）
+
+- 可选件与锁文件解耦：`Get-LockProblems` 增加 `-AllowExtra`，`install.ps1` 与 `verify.ps1` 都把 `optional[]` 的包名传进去——核心锁不再因为「可选件没写进锁」判缺项，也不会因为「锁里写了可选件」判多余。
+- 装了但没点名的可选件不再算 `extra`：只把不认识的名字判成多余，点名之外的可选件降级为一行 `note ... (out of scope)`，也不计入期望包数（`install : listed 21 (20 in scope, expected 20)`）。
+- 启动探针补两层健康检查：`ready` 之后再等 3 秒确认进程仍存活，并用日志里的 `dsh web: http` 做一次 5 秒超时、不走代理的请求；`stable exited` 与 `http fail` 都记入失败，判定仍在 `lib/boot-probe.ps1`。
+- 孪生 profile 拆除后复核 `node_modules` junction 已消失，仍在则抛错停下（不加 `Remove-Item -Recurse`）。
+- `install.ps1` 新增 `-NoSnapshot`；`-SnapshotPath ''` 不再被文档当作「不写」（实际会回退默认路径）。
+- `toolchain/check-toolchain.ps1` 对「够用但低于实测线」的组合打警告（pwsh < 7.4／python < 3.11／pypdf < 7.0.0），结论仍是 OK。
+
+### 文档
+
+- README 与 `plugin-manifest/README.md` 同步：锁的范围（只锁核心 19 包）、`-NoSnapshot`、探针的存活与 HTTP 判据、`install` 行的 `in scope` 口径。
+- 已知限制新增：`dsh plugin list` 报的版本可能滞后于 `node_modules`（实测 billion-context：list 0.1.218 / 目录 0.1.219），锁要按 `list` 生成，否则假报 drift。
+- `toolchain/offline/README.md` 说明 `SHA256SUMS.txt` 只证传输完整，不证来源可信。
+- `docs/compat.md` §5 的「唯一可复现的版本快照」改为「可回放的直接依赖快照」。
+- `docs/plugins.md` 记下 `dsh-free-search` 的 `web_fetch` 未做 SSRF 白名单（上游行为，本仓不含其源码）。
+
 ## v2.2.0 — 2026-12-07
 tested-with: DSH 0.2.2-rc.5
 
