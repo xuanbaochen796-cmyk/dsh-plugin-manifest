@@ -107,6 +107,16 @@ Check 'lock: missing entry reported' (@($bp | Where-Object { $_.Kind -eq 'missin
 Check 'lock: empty version reported' (@($bp | Where-Object { $_.Kind -eq 'empty' }).Count -eq 1)
 Check 'lock: extra entry reported' (@($bp | Where-Object { $_.Kind -eq 'extra' }).Count -eq 1)
 
+# a combined lock may carry optional names: the core check must tolerate them
+# when they are declared, and still call an undeclared stranger an extra
+$withOptional = [ordered]@{ packages = [ordered]@{} }
+foreach ($n in $names) { $withOptional.packages[$n] = '1.0.0' }
+$withOptional.packages['dsh-boot-suite'] = '1.0.0'
+$withOptional | ConvertTo-Json -Depth 5 | Set-Content -LiteralPath $tmp -Encoding utf8
+$mixLock = Read-LockFile $tmp
+Check 'lock: declared optional entry tolerated' (@(Get-LockProblems $mixLock $names -AllowExtra @('dsh-boot-suite')).Count -eq 0)
+Check 'lock: undeclared extra still reported' (@(Get-LockProblems $mixLock $names | Where-Object { $_.Kind -eq 'extra' }).Count -eq 1)
+
 $arr = [ordered]@{ packages = @() }
 foreach ($n in $names) { $arr.packages += [ordered]@{ name = $n; version = '1.0.0' } }
 $arr.packages += [ordered]@{ name = $names[0]; version = '1.0.0' }
@@ -128,6 +138,9 @@ $inf = Read-Text 'plugin-manifest/install.ps1'
 Check 'install.ps1 refuses incomplete locks' ($inf -match 'does not cover the core set')
 Check 'install.ps1 gates the host version' ($inf -match 'Get-HostCompat' -and $inf -match 'AllowIncompatibleHost')
 Check 'install.ps1 snapshot records direct-dependency scope' ($inf -match 'locksTransitiveDependencies')
+Check 'verify.ps1 checks the lock against the core set only' ($vf -match 'Get-LockProblems \$lockInfo \$core' -and $vf -match 'AllowExtra')
+Check 'install.ps1 tolerates optional names in a lock' ($inf -match 'AllowExtra')
+Check 'install.ps1 has an explicit -NoSnapshot switch' ($inf -match '\[switch\]\$NoSnapshot')
 Write-Host ''
 if ($script:fail) { Write-Host ('RESULT: FAIL ({0})' -f $script:fail); exit 1 }
 Write-Host 'RESULT: OK'

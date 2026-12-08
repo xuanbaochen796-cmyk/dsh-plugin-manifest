@@ -25,7 +25,10 @@ function Read-LockFile([string]$Path) {
 }
 
 # returns one object per problem: Kind = duplicate | missing | empty | extra
-function Get-LockProblems($Lock, [string[]]$Packages) {
+# AllowExtra: names that may legitimately sit in the file without being part of
+# this set (optional plugins). Without it a combined lock file is reported as
+# "extra", which is how core-only and core+optional locks used to disagree.
+function Get-LockProblems($Lock, [string[]]$Packages, [string[]]$AllowExtra = @()) {
   $problems = @()
   foreach ($n in $Lock.Duplicates) {
     $problems += [pscustomobject]@{ Kind = "duplicate"; Name = $n; Message = ("duplicate entry: {0}" -f $n) }
@@ -40,7 +43,7 @@ function Get-LockProblems($Lock, [string[]]$Packages) {
     }
   }
   foreach ($k in $Lock.Map.Keys) {
-    if ($Packages -notcontains $k) {
+    if (($Packages -notcontains $k) -and ($AllowExtra -notcontains $k)) {
       $problems += [pscustomobject]@{ Kind = "extra"; Name = $k; Message = ("not part of the core set: {0}" -f $k) }
     }
   }

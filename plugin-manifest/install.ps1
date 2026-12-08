@@ -13,6 +13,9 @@ param(
   [string]$BackupRoot = '',
   [string]$LockFile = '',
   [string]$SnapshotPath = '',
+  # explicit off switch: -SnapshotPath '' used to fall back to the default path,
+  # so the documented way to skip the snapshot did not actually skip it
+  [switch]$NoSnapshot,
   [switch]$AllowIncompatibleHost
 )
 
@@ -99,7 +102,18 @@ $mode = 'latest'
 if ($LockFile) {
   $lockInfo = Read-LockFile $LockFile
   $lock = $lockInfo.Map
-  $problems = @(Get-LockProblems $lockInfo $pkgs)
+  # a combined lock file may also carry optional names (verify.ps1 -OptionalName
+  # writes none, but a hand-written one can): tolerate them instead of calling
+  # them extras, so one file can serve core + optional
+  $optNames = @()
+  $mf = Join-Path $PSScriptRoot 'plugins.json'
+  if (Test-Path -LiteralPath $mf) {
+    try {
+      $optNames = @((Get-Content -LiteralPath $mf -Raw | ConvertFrom-Json).optional |
+        Where-Object { $_ } | ForEach-Object { [string]$_.name })
+    } catch { $optNames = @() }
+  }
+  $problems = @(Get-LockProblems $lockInfo $pkgs -AllowExtra $optNames)
   if ($problems.Count) {
     foreach ($x in $problems) { Write-Host ('lock    : ' + $x.Message) }
     throw ('lock file does not cover the core set ({0} problem(s)): {1}. Fix the file or drop -LockFile.' -f $problems.Count, $LockFile)
@@ -150,7 +164,7 @@ foreach ($p in $pkgs) {
   $entries += [ordered]@{ name = $p; version = $ver; installed = ($null -ne $ver) }
 }
 # $dshVer was captured by the host gate, before anything was installed
-$snapPath = if ($SnapshotPath) { $SnapshotPath } else { Join-Path $bk 'install-snapshot.json' }
+$snapPath = if ($NoSnapshot) { '' } elseif ($SnapshotPath) { $SnapshotPath } else { Join-Path $bk 'install-snapshot.json' }
 $snap = [ordered]@{
   profile     = $Profile
   mode        = $mode
@@ -164,8 +178,12 @@ $snap = [ordered]@{
   generatedAt = (Get-Date).ToString('o')
   packages    = $entries
 }
-$snap | ConvertTo-Json -Depth 6 | Set-Content -LiteralPath $snapPath -Encoding utf8
-Write-Host "snapshot: $snapPath"
+if ($snapPath) {
+  $snap | ConvertTo-Json -Depth 6 | Set-Content -LiteralPath $snapPath -Encoding utf8
+  Write-Host "snapshot: $snapPath"
+} else {
+  Write-Host 'snapshot: disabled (-NoSnapshot)'
+}
 
 # --- 4b. locked mode: the result must match the lock --------------------------
 $drift = @()
@@ -195,7 +213,7 @@ Write-Host '  2. dsh-univer-office: point it at a real Chrome (see README, secti
 Write-Host '  3. run verify.ps1 (desktop app: add -TwinProfile and -BootProbe), expect 19 packages and 31 mount ids' 
 Write-Host '     optional extras installed? add -IncludeOptional (21 packages) or -OptionalName <pkg>' 
 Write-Host '     pinned install? pass -LockFile <the lock file> to verify.ps1 to flag version drift'
-Write-Host '  4. optional extras are NOT installed here - see ../optional/README.md (boot-suite: no risk; purge: risky)'
+Write-Host '  4. optional extras are NOT installed here - see ../optional/README.md (boot-suite: low risk; purge: high risk)'
 Write-Host '  5. reuse the snapshot next time: -LockFile <the install-snapshot.json printed above>'
 if ($failed.Count) { exit 1 }
 if ($mode -eq 'locked' -and $drift.Count) { exit 2 }

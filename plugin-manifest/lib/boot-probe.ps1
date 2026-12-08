@@ -8,7 +8,13 @@ function Get-BootProbeReport {
     [string]$State = '',
     [string]$LogText = '',
     [int]$ExpectedActivation = 0,
-    [int]$MaxLines = 3
+    [int]$MaxLines = 3,
+    # 'alive' | 'exited' | '' - whether the host was still running when the
+    # stability window closed. A ready marker alone is a moment, not a state.
+    [string]$PostReady = '',
+    # 'ok' | 'fail: <reason>' | 'skipped' - result of an HTTP request to the
+    # address the ready line printed. Transport errors fail; any HTTP status passes.
+    [string]$Http = ''
   )
 
   $text = if ($null -eq $LogText) { '' } else { [string]$LogText }
@@ -29,6 +35,13 @@ function Get-BootProbeReport {
     $problems += 'the host exited before it reported ready'
   } else {
     $problems += 'the host did not report ready before the timeout'
+  }
+
+  # 1b. ready is a moment: the host can print it and die inside the window
+  # before the probe looks again, and that used to pass on the marker alone
+  if ($st -eq 'ready') {
+    if ($PostReady -eq 'exited') { $problems += 'the host exited inside the stability window after it reported ready' }
+    if ($Http -like 'fail*') { $problems += ('http health check failed: ' + ($Http -replace '^fail:\s*', '')) }
   }
 
   # 2. an empty or unreadable log proves nothing

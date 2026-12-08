@@ -62,6 +62,7 @@ $m = Get-Content -LiteralPath $manifestPath -Raw | ConvertFrom-Json
 $ids = @($m.mountIds)
 $core = @($m.packages | ForEach-Object { [string]$_.name })
 $optAll = @($m.optional | Where-Object { $_ })
+$optNames = @($optAll | ForEach-Object { [string]$_.name })
 
 # optional extras are opt-in one name at a time: -IncludeOptional takes all of
 # them, -OptionalName takes the ones named. Everything else stays out of scope,
@@ -126,7 +127,10 @@ try {
   }
   $pkgCount = $installed.Count
   $missing = @($expectPkgs | Where-Object { -not $installed.Contains($_) })
-  $extra = @($installed.Keys | Where-Object { $expectPkgs -notcontains $_ })
+  # a known optional package that was not selected is out of scope, not extra:
+  # otherwise installing purge makes every '-OptionalName boot-suite' run FAIL
+  $extra = @($installed.Keys | Where-Object { ($expectPkgs -notcontains $_) -and ($optNames -notcontains $_) })
+  $outOfScope = @($installed.Keys | Where-Object { ($expectPkgs -notcontains $_) -and ($optNames -contains $_) })
 
 # a count can match while a package is missing and another one is extra; a lock
 # file turns that into a per-name, per-version statement.
@@ -136,7 +140,13 @@ try {
     $lockInfo = Read-LockFile $LockFile
     # reading the lock is not checking it: a missing, empty, duplicated or
     # extra entry used to pass silently because only same-name drift was compared
-    $lockProblems = @(Get-LockProblems $lockInfo $expectPkgs)
+    # the lock is a statement about the core set: an optional package is not
+    # part of it. Pinning one is honoured (drift is still checked), leaving it
+    # out is a note - otherwise core lock + optional verify could never pass.
+    $lockProblems = @(Get-LockProblems $lockInfo $core -AllowExtra $optNames)
+    foreach ($o in $optSel) {
+      if (-not $lockInfo.Map.Contains([string]$o.name)) { Write-Warning ('lock: optional not pinned (soft): ' + $o.name) }
+    }
     foreach ($lp in $lockProblems) { Write-Warning ('lock: ' + $lp.Message) }
     foreach ($n in $expectPkgs) {
       $want = [string]$lockInfo.Map[$n]
@@ -183,13 +193,27 @@ try {
       if ($state -eq 'ready') { break }
     }
     Start-Sleep -Seconds 3
-    if (-not $proc.HasExited) { & taskkill /PID $proc.Id /T /F 2>$null | Out-Null }
+    # ready is a moment, not a state: record whether the process survived the
+    # window as its own fact, and ask the port the ready line printed. Before
+    # this, a host that printed ready and died 1s later still passed.
+    $postReady = if ($proc.HasExited) { 'exited' } else { 'alive' }
     $bootText = ''
     foreach ($f in @($bootOut, $bootErr)) {
       if (Test-Path -LiteralPath $f) { $bootText += (Get-Content -LiteralPath $f -Raw -ErrorAction SilentlyContinue) + "`n" }
     }
-    $probe = Get-BootProbeReport -State $state -LogText $bootText
-    Write-Host ('boot probe      : {0}  (expected ready)' -f $state)
+    $http = 'skipped'
+    $um = [regex]::Match($bootText, 'dsh web: (http://[^\s'']+)')
+    if ($state -eq 'ready' -and $postReady -eq 'alive' -and $um.Success) {
+      $bootUrl = $um.Groups[1].Value.TrimEnd('/')
+      try {
+        # any status code proves the HTTP layer answers; only a transport error fails
+        $null = Invoke-WebRequest -Uri $bootUrl -TimeoutSec 5 -NoProxy -SkipHttpErrorCheck -ErrorAction Stop
+        $http = 'ok'
+      } catch { $http = 'fail: ' + $_.Exception.Message }
+    }
+    if (-not $proc.HasExited) { & taskkill /PID $proc.Id /T /F 2>$null | Out-Null }
+    $probe = Get-BootProbeReport -State $state -LogText $bootText -PostReady $postReady -Http $http
+    Write-Host ('boot probe      : {0}  (expected ready; stable {1}, http {2})' -f $state, $postReady, $http)
     foreach ($line in $probe.FailLines) { Write-Warning $line }
     foreach ($p in $probe.Problems) { Write-Warning ('boot probe: ' + $p) }
     foreach ($f in @($bootOut, $bootErr, $wrapper)) { Remove-Item -LiteralPath $f -Force -ErrorAction SilentlyContinue }
@@ -200,15 +224,19 @@ try {
   # ids mount, did the host boot cleanly, and is the whole thing acceptable.
   Write-Host ''
   $lockOk = ($lockProblems.Count -eq 0)
-  $installOk = ($missing.Count -eq 0) -and ($pkgCount -eq $expectPkgs.Count) -and ($drift.Count -eq 0) -and $lockOk
+  # counted in scope: an installed optional that nobody selected is not part of
+  # this run's expected set, so it must not break the count either
+  $inScope = $pkgCount - $outOfScope.Count
+  $installOk = ($missing.Count -eq 0) -and ($inScope -eq $expectPkgs.Count) -and ($drift.Count -eq 0) -and $lockOk
   $gateOk = ($incompat -eq 0)
   $mountOk = ($bad.Count -eq 0) -and $gateOk
   $ok = $installOk -and $mountOk
 
   if ($missing.Count) { Write-Warning ('missing packages: ' + ($missing -join ', ')) }
+  if ($outOfScope.Count) { Write-Host ('note     : optional installed but not selected (out of scope): ' + ($outOfScope -join ', ')) }
   if ($extra.Count) { Write-Warning ('extra packages (not in the expected set): ' + ($extra -join ', ')) }
   foreach ($d in $drift) { Write-Warning ('version drift: ' + $d) }
-  Write-Host ('install  : listed {0} (expected {1}), missing {2}, extra {3}, drift {4} -> {5}' -f $pkgCount, $expectPkgs.Count, $missing.Count, $extra.Count, $drift.Count, $(if ($installOk) { 'ok' } else { 'FAIL' }))
+  Write-Host ('install  : listed {0} ({1} in scope, expected {2}), missing {3}, extra {4}, drift {5} -> {6}' -f $pkgCount, $inScope, $expectPkgs.Count, $missing.Count, $extra.Count, $drift.Count, $(if ($installOk) { 'ok' } else { 'FAIL' }))
   if ($LockFile) { Write-Host ('lock     : problems {0} -> {1}' -f $lockProblems.Count, $(if ($lockOk) { 'ok' } else { 'FAIL' })) } else { Write-Host 'lock     : not checked (no -LockFile)' }
   Write-Host ('mount    : ids off-spec {0}, incompatible {1} -> {2}' -f $bad.Count, $incompat, $(if ($mountOk) { 'ok' } else { 'FAIL' }))
   if ($BootProbe) {

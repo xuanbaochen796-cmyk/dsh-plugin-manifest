@@ -80,5 +80,17 @@ $errRep = Get-BootProbeReport -State 'ready' -LogText $errLog
 $errShown = [bool](($errRep.FailLines -join ' ') -match 'llm-deepseek-account' -and -not $errRep.Passed)
 Check 'entry error line is surfaced' ([pscustomobject]@{ Passed = $errShown }) $true
 
-Write-Host 'RESULT: OK (16 assertions)'
+# 14. ready is a moment: the process died inside the stability window
+Check 'ready but process died in the window' (Get-BootProbeReport -State 'ready' -LogText $readyLog -PostReady 'exited') $false
+
+# 15. ready, process alive, but the port never answered
+Check 'ready but http check failed' (Get-BootProbeReport -State 'ready' -LogText $readyLog -PostReady 'alive' -Http 'fail: connection refused') $false
+
+# 16. ready + alive + port answers
+Check 'ready + alive + http ok' (Get-BootProbeReport -State 'ready' -LogText $readyLog -PostReady 'alive' -Http 'ok') $true
+
+# 17. an unchecked http layer is not a failure, but it must not claim success either
+Check 'ready + alive + http skipped' (Get-BootProbeReport -State 'ready' -LogText $readyLog -PostReady 'alive' -Http 'skipped') $true
+
+Write-Host 'RESULT: OK (20 assertions)'
 exit 0

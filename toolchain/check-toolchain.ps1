@@ -100,6 +100,14 @@ $rows = @(
 
 $rows | Format-Table -AutoSize component, need, found, ok, where | Out-String -Width 200 | Write-Host
 
+# accepted band vs the line these scripts were actually exercised on: still
+# OK, but say so instead of pretending every accepted version is equivalent
+$soft = @()
+if ($pwshInfo.ok -and ([version]$pwshInfo.version -lt [version]'7.4')) { $soft += 'pwsh < 7.4' }
+if ($pyInfo.ok -and ([version]$pyInfo.version -lt [version]'3.11')) { $soft += 'python < 3.11' }
+if ($pyInfo.pypdfOk -and ([version]$pyInfo.pypdf -lt [version]'7.0.0')) { $soft += 'pypdf < 7.0.0' }
+if ($soft.Count) { Write-Warning ('accepted but below the tested line: ' + ($soft -join ', ')) }
+
 $bad = @($rows | Where-Object { -not $_.ok })
 if ($bad.Count -eq 0) {
   Write-Host 'RESULT: OK'
