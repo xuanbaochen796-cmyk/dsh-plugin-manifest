@@ -2,6 +2,15 @@
 
 格式：`## vX.Y.Z — YYYY-MM-DD` + 变更；版本号跟 git tag 对齐，未发布内容记在 `## Unreleased`。**每节标题下一行必须写 `tested-with: DSH <版本>`**（可多值），规则见 `CONTRIBUTING.md` §6。
 
+## v2.2.2 — 2026-12-14
+tested-with: DSH 0.2.2-rc.5
+
+### 文档／配置快照
+
+- 同步本机配置快照：`configs/billion-context.config.json` 加入 `compress.maxContextLimit: "50%"` 与 `dsh.contextTab: false`；`configs/cordis.patch.yml` 移除 `llm-deepseek-account`、`copylee-computer-use` 的 `workMode` 改为 `efficient`、末尾补 `locale`（`preference: zh`）；`configs/cordis.patch.plugins-only.yml` 同步 `workMode` 并更新快照日期；`configs/cost-meter.config.json` 按 `ledger.json` 的 `config` 块更新（仍剔除 `prices`）。
+- 计数口径修正：核心包 20→19、挂载 id 32→31（29 启用／2 停用）；同步 `configs/README.md`、`docs/plugin-configs.md` 及说明。
+- `configs/README.md` 澄清 6 个配置件中 5 个由宿主写出、`cordis.patch.plugins-only.yml` 是同源摘出件（保持 LF）。
+
 ## v2.2.1 — 2026-12-08
 tested-with: DSH 0.2.2-rc.5
 
