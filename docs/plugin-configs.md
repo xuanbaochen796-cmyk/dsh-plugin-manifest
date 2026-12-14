@@ -4,7 +4,7 @@
 > 装什么／怎么装／怎么验见 [`../plugin-manifest/README.md`](../plugin-manifest/README.md) 与根 [`../README.md`](../README.md)，
 > 故障现象见 [`troubleshooting.md`](troubleshooting.md)。
 
-## 20 个核心插件
+## 19 个核心插件
 
 | 插件 | 配置位置 / 注意 |
 |---|---|
@@ -26,7 +26,7 @@
 | `dsh-boot-suite` | 无独立配置文件，配置走设置页（值落 profile 的 `cordis.patch.yml` 同名条目）。两幕动画：默认档案暖白／鲸鱼娘扫描睁眼，2K／4K 可切；可导入自己的视频/图片、调三段转场、配音音色（11→6）与 5 种音效、聊天背景与循环视频；内置 iframe 启动模板「全景大肥鱼-含彩蛋版」。**更新前自动回滚**（旧版本留在插件目录）。素材是本地文件、**不进 `configs/` 快照**——换机器要重新导入。只在桌面 App 窗口显示 |
 | `@changfenhuang/dsh-genui` | **没有配置项**（唯一配置项 `fenceFeedback` 只控制同回合围栏自修）。**表格长文本**：0.16 起 `table` 支持 `wrap`——长文本／长标识符／行内代码按列折行，**默认关闭**，在表格 spec 里按需打开即可，不必再整条停用（旧的「单元格跨列重叠只能停用插件」说法自 0.16 作废）。真要停用：GUI 左侧「插件」页关掉 `genui`，或在 profile 的 `cordis.patch.yml` 追加 `- id: genui` ＋ `disabled: true`（**别用卸载**，那会改 `dsh.profile.bundles`） |
 | `@michengai/dsh-skills-manager` | 技能管理面板（挂载 id `skills-manager`）：按来源浏览 / 启停 / 查看正文 / 新建与导入（ZIP、技能文件夹、`SKILL.md`）/ GitHub 技能仓库；删除进回收站可恢复；复用 Codex / Claude Code / Copilot 等已有技能（启停不改其源文件） |
-| `@copylee/dsh-computer-use` | 配置在本机 patch 的 `- id: copylee-computer-use`（`accessMode: per-app`／`sessionMode: off`／`overlay: true`／`hostWindow: pet`／`workMode: collab`／`cdpEnabled: true` 等，见 [`../configs/README.md`](../configs/README.md)）。工具面：`computer`（截图／点击／输入／滚轮／缩放／`ui_action`）、`computer_batch`、`open_application`、`windows`、`ui_elements`、`clipboard`、`show_user`、`request_access`、`app_skill`、`switch_display`、`list_granted_applications`。**每个 App 先 `request_access` 授权**，未授权的输入会被拒；密码框不代输，用 `show_user` 交回本人；`browser` 通道靠 CDP（`cdpEnabled`）。操控时屏幕泛橙色光晕、按 Esc 暂停。必须跑在桌面版（Electron）宿主里——纯 CLI 的 `dsh web` 没有宿主可操控 |
+| `@copylee/dsh-computer-use` | 配置在本机 patch 的 `- id: copylee-computer-use`（`accessMode: per-app`／`sessionMode: off`／`overlay: true`／`hostWindow: pet`／`workMode: efficient`／`cdpEnabled: true` 等，见 [`../configs/README.md`](../configs/README.md)）。工具面：`computer`（截图／点击／输入／滚轮／缩放／`ui_action`）、`computer_batch`、`open_application`、`windows`、`ui_elements`、`clipboard`、`show_user`、`request_access`、`app_skill`、`switch_display`、`list_granted_applications`。**每个 App 先 `request_access` 授权**，未授权的输入会被拒；密码框不代输，用 `show_user` 交回本人；`browser` 通道靠 CDP（`cdpEnabled`）。操控时屏幕泛橙色光晕、按 Esc 暂停。必须跑在桌面版（Electron）宿主里——纯 CLI 的 `dsh web` 没有宿主可操控 |
 | `dsh-unlag` | 无需在 profile 里额外配置——包内 patch 插 `- id: dsh-unlag`，并把宿主的 `hmr` entry 打开（`disabled: false`、`config.root: []`＝不额外 watch 目录）⇒ 挂载 id 计 **2 个**（`dsh-unlag`＋`hmr`）。窗口右上角一个刷新按钮，右键三行开关：**按下刷新时换掉插件代码**（默认开）／**重建界面**（默认开）／**Agent 可以自己刷新**（默认关）；配置项「改完文件自动刷新」默认关。日志在 `%DSH_HOME%\unlag-reload.log`。**只在桌面 App 窗口显示**（浏览器版没有）；缺插件时按钮旁提示「缺插件，重启应用后恢复」 |
 
 ### 可选件

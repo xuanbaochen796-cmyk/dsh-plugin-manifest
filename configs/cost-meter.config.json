@@ -1,8 +1,30 @@
 {
-  "_说明": "dsh-cost-meter 的 ledger.json → config 块（2026-11-16 本机实测，已剔除 prices 价格表：本机那份 2011011 字节，价格表由插件内置并会自行从官方文档同步，不必抄）。用法：把 config 里的键逐个写进 %DSH_HOME%\\storages\\cost-meter\\ledger.json 的 config 对象（该文件同时含全部用量账目，别整份覆盖），或装完在设置页照它设一遍。",
+  "_说明": "dsh-cost-meter 的 ledger.json → config 块（2026-12-14 本机实测，已剔除 prices 价格表：本机那份 3210007 字节，价格表由插件内置并会自行从官方文档同步，不必抄）。用法：把 config 里的键逐个写进 %DSH_HOME%\\storages\\cost-meter\\ledger.json 的 config 对象（该文件同时含全部用量账目，别整份覆盖），或装完在设置页照它设一遍。",
   "_来源": "%DSH_HOME%\\storages\\cost-meter\\ledger.json（config 块）",
   "config": {
     "queryAccounts": {},
+    "commandCodeProvider": {
+      "enabled": false,
+      "preferredAccount": "",
+      "inferenceAccounts": [
+        "default"
+      ],
+      "modelAccounts": {},
+      "favorites": [],
+      "favoritesOnly": false,
+      "modelVisibility": {},
+      "modelNames": {},
+      "contextWindowOverrides": {},
+      "outputLimits": {},
+      "reasoningEfforts": {},
+      "zdr": false,
+      "webSearch": false,
+      "searchProvider": "commandcode",
+      "protocol": "auto",
+      "requestTimeoutMs": 300000,
+      "retryLimit": 3,
+      "apiBase": "https://api.commandcode.ai"
+    },
     "peakTimeZone": "auto",
     "locale": "auto",
     "position": "dock",
@@ -13,12 +35,35 @@
     "exchangeRateAuto": true,
     "fxRates": {
       "USD": 1,
-      "CNY": 6.6719,
-      "EUR": 0.90481
+      "CNY": 6.6806,
+      "EUR": 0.92421,
+      "GBP": 0.77177,
+      "JPY": 161.2,
+      "KRW": 1325.5,
+      "INR": 92.43,
+      "HKD": 7.8328,
+      "SGD": 1.2961,
+      "AUD": 1.5306,
+      "CAD": 1.4348,
+      "CHF": 0.85924,
+      "NZD": 1.8544,
+      "BRL": 5.7373,
+      "MXN": 19.9097,
+      "ZAR": 17.473,
+      "TRY": 51.207,
+      "SEK": 10.4238,
+      "NOK": 9.9131,
+      "DKK": 6.9086,
+      "PLN": 4.1289,
+      "THB": 33.96,
+      "IDR": 18391,
+      "MYR": 4.173,
+      "PHP": 64.041,
+      "ILS": 3.3212
     },
-    "exchangeRateCheckedAt": 1794802914621,
-    "exchangeRateDate": "2026-11-13",
-    "exchangeRate": 6.6719,
+    "exchangeRateCheckedAt": 1797249470933,
+    "exchangeRateDate": "2026-12-11",
+    "exchangeRate": 6.6806,
     "pricingCurrency": "USD",
     "peakEnabled": true,
     "peakEffectiveAt": "2026-08-01T00:00:00Z",
@@ -54,6 +99,7 @@
     "sessionListCosts": false,
     "sessionListCostPeriod": "total",
     "hideOfficialBalance": false,
+    "hideCustomBalance": false,
     "hideBudget": false,
     "hideTodayCost": false,
     "modelStatistics": {},
@@ -66,6 +112,10 @@
     "hideSessionCostHeader": false,
     "hideSessionCostDock": false,
     "hideTurnCost": false,
+    "turnCostPlacement": "turnTail",
+    "sessionCostUnit": "money",
+    "sessionMoneyPrecision": "configured",
+    "qwenQuotaUnit": "both",
     "sessionCostCompact": false,
     "followSkinTransparency": false,
     "contextCostsEnabled": true,
@@ -73,6 +123,8 @@
     "statisticsBasis": "auto",
     "sidebarTodayMetric": "both",
     "sidebarTodayBalanceInline": false,
+    "sidebarFocusProvider": true,
+    "sidebarMagpieOverview": false,
     "sidebarTextOnly": false,
     "planQuotaStyle": "bars",
     "sidebarOrder": [
@@ -108,6 +160,7 @@
     "billionContextNoticesSeen": [
       "usage_missing:5"
     ],
+    "billionContextEnabled": true,
     "billingStorageRetentionDays": 7,
     "sidebarStyle": "summary",
     "legacyAutoImportedAt": 1790871706634,
@@ -116,7 +169,9 @@
     "peakProgressPromptSeen": true,
     "priceMatch": "auto",
     "priceMatchDismissed": [],
-    "priceOverrides": {},
+    "priceOverrides": {
+      "deepseek-official:deepseek-flash": "deepseek:__default__"
+    },
     "priceTableDisplay": {},
     "budget": {
       "enabled": true,
@@ -185,6 +240,18 @@
         "refreshMinutes": 15,
         "apiKey": ""
       },
+      "ollama-cloud": {
+        "enabled": false,
+        "display": "settings",
+        "refreshMinutes": 15,
+        "apiKey": ""
+      },
+      "openkodo": {
+        "enabled": false,
+        "display": "settings",
+        "refreshMinutes": 15,
+        "apiKey": ""
+      },
       "clinepass": {
         "enabled": false,
         "display": "settings",
@@ -216,9 +283,16 @@
         "apiKey": "",
         "accessKeyId": "",
         "secretAccessKey": ""
+      },
+      "volcengine-agent": {
+        "enabled": false,
+        "display": "settings",
+        "refreshMinutes": 15,
+        "apiKey": ""
       }
     },
     "balance": {
+      "source": "auto",
       "display": "both",
       "refreshMinutes": 5,
       "showProgressBar": false,
@@ -226,6 +300,7 @@
       "officialChannelOnly": false,
       "quickHide": false,
       "budgetCap": null,
+      "currency": "native",
       "reconcile": true,
       "clickHintSeen": true
     },
@@ -269,6 +344,7 @@
     "gatewayQuotas": {
       "sources": []
     },
+    "translateGatewayQuotaLabels": true,
     "corner": {
       "enabled": false,
       "goRolling": true,
@@ -281,6 +357,7 @@
       "budget": true,
       "go": true,
       "plans": true,
+      "planAmounts": true,
       "promptSeen": true
     },
     "barDirections": {
@@ -303,20 +380,24 @@
         "openrouter": "api",
         "siliconflow": "api",
         "commandcode": "auto",
+        "ollama-cloud": "api",
+        "openkodo": "auto",
         "clinepass": "auto",
         "scnet": "auto",
         "volcengine": "auto",
+        "volcengine-agent": "plan",
         "qwen": "auto",
         "baidu-coding": "plan",
         "mimo": "auto",
         "workbuddy": "auto",
+        "trae": "auto",
         "go": "auto",
         "codex": "auto",
-        "volcengine-agent": "plan",
         "tencent-coding": "plan",
         "tencent-token": "plan",
         "antigravity": "auto",
-        "stepfun": "auto"
+        "stepfun": "auto",
+        "supergrok": "plan"
       },
       "models": {},
       "modelPlans": {},

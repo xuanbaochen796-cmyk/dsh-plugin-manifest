@@ -74,10 +74,6 @@
   config:
     autoOpenLivePreview: false
     conversationReviewCards: false
-- id: llm-deepseek-account
-  name: "@deepseek-ai/dsh-llm-deepseek-account"
-  config:
-    models: []
 # ——— 2026-10-10 提示词增强：把单次增强的输出 token 上限从默认 2048 提到 8192 ———
 - id: prompt-enhance
   name: dsh-prompt-enhance
@@ -323,10 +319,14 @@
     restorePointer: true
     protectPasswords: true
     windowChangeGuard: true
-    workMode: collab
+    workMode: efficient
     browserLane: auto
     agentBrowser: auto
     handOff: true
     cdpEnabled: true
     cdpPort: 0
     blockedApps: []
+- id: locale
+  name: "@deepseek-ai/dsh-client-locale"
+  config:
+    preference: zh

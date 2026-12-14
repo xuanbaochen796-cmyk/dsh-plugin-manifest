@@ -2,7 +2,7 @@
 
 插件装好之后，「设置」怎么一起复原。全部是**文本**（YAML / JSON），可以直接 diff、可以直接贴。
 
-> 换行符：本目录 5 个 `.yml`／`.json` 是宿主自己写出来的，保持 **LF**，与仓库里 Markdown、`.ps1` 的 CRLF 不同。这是有意为之，别做 EOL 转换，贴回 `<DSH_HOME>` 时也不用转。
+> 换行符：本目录 6 个配置件中，5 个 `.yml`／`.json` 是宿主自己写出来的，保持 **LF**（`cordis.patch.plugins-only.yml` 是从全量摘出的同源快照，也保持 LF），与仓库里 Markdown、`.ps1` 的 CRLF 不同。这是有意为之，别做 EOL 转换，贴回 `<DSH_HOME>` 时也不用转。
 
 - 装什么、怎么装、怎么验 → [`../plugin-manifest/`](../plugin-manifest/README.md)
 - 每个插件的配置位置与前置细节、门禁与选型原理 → [`../docs/plugin-configs.md`](../docs/plugin-configs.md)
@@ -16,7 +16,7 @@
 | `cordis.patch.yml` | `<DSH_HOME>\profiles\<P>\cordis.patch.yml`（覆盖／合并） | profile 用户层覆盖的**全量快照**：29 条顶层 entry／28 个有效 id（`univer` 被重复覆盖一次）。含插件条目 **＋ 宿主自带条目**（界面／模型／权限等） |
 | `cordis.patch.plugins-only.yml` | 同上（追加到顶层数组） | **只含插件相关的 14 条**（13 个 id，`univer` 两条）。新机器／宿主版本不同时**推荐用这份** |
 | `status-rotator.config.json` | `%DSH_HOME%\status-rotator\config.json` | 状态文案插件：字号 15、鲸尾动效、弹幕关、防重复 20、启用词库包 11 个、自定义包 `reverse-proxy`、`settingsVersion: 3` |
-| `billion-context.config.json` | `~\.config\billion-context\billion-context.json` | billion-context：`{"providers":{},"compress":{}}`（全默认，未改过） |
+| `billion-context.config.json` | `~\.config\billion-context\billion-context.json` | billion-context：`{"providers":{},"compress":{"maxContextLimit":"50%"},"dsh":{"contextTab":false}}`（压缩提醒阈值 `maxContextLimit: "50%"`、隐藏上下文标签页 `contextTab: false`） |
 | `cost-meter.config.json` | `%DSH_HOME%\storages\cost-meter\ledger.json` 的 **`config` 块** | 成本插件：人民币 ¥、`position: dock`、4 位小数、汇率自动、峰时 `[{1,4},{6,10}]` ＋ 节假日表、预算 `¥300/月`、`historyDays: 180`。**已剔除 `prices` 价格表**（插件内置且会自行同步） |
 | `whale-widget.json` | `%DSH_HOME%\.dshw-size.json`（原件名就叫 `.dshw-size.json`） | 鲸鱼挂件：`scale 1`、音效开／音量 0.4／音效组 duck、`usageMode: ledger`、气泡与按下动效开、回合成本提示、滚动间隔 10px、菜单按钮隐藏 |
 
@@ -51,13 +51,13 @@ B ＋ C 是最常见的组合。
 | `mnemon-strategy-auto-capture`／`mnemon-strategy-light-context` | `dsh-mnemon` 的记忆策略（包默认停用，这里显式 `disabled: false` 打开） |
 | `dsh-context` | `dsh-context`（`defaultOverviewRange: 30d`） |
 | `michengai-btw` | `@michengai/dsh-btw`（`disabled: false` ＝ 显式启用） |
-| `copylee-computer-use` | `@copylee/dsh-computer-use`（`accessMode: per-app`／`sessionMode: off`／`overlay: true`／`hostWindow: pet`／`workMode: collab`／`cdpEnabled: true`） |
+| `copylee-computer-use` | `@copylee/dsh-computer-use`（`accessMode: per-app`／`sessionMode: off`／`overlay: true`／`hostWindow: pet`／`workMode: efficient`／`cdpEnabled: true`） |
 | `skills-manager` | `@michengai/dsh-skills-manager`（`disabled: false`） |
 | `dsh-rewind-plugin` | `dsh-rewind-plugin`（`disabled: false`） |
 | `agent-preset-registry` | 宿主自带 entry，被 `dsh-ops` 的预设用（`default: standard`／`selectedDefault: ops-ptc`） |
 | `web` | 宿主自带 entry，被 `dsh-free-search` 用（`searchProvider: ddg`／`fetchProvider: fs-quality-fetch`） |
 
-其余 15 条是宿主自带 entry（`ui-settings-account`／`ui-chat`／`ui-settings`／`ui-theme`／`ui-conversation`／`subagent`／`ui-settings-general`／`llm-pi-ai`／`agent-default-model`／`speech-to-text`／`llm-deepseek-account`／`permission`／`pwsh-sandbox`／`web-search-deepseek`，加 `univer` 的重复覆盖 1 条），只在路线 A 里出现。
+其余 15 条是宿主自带 entry（`ui-settings-account`／`ui-chat`／`ui-settings`／`ui-theme`／`ui-conversation`／`subagent`／`ui-settings-general`／`llm-pi-ai`／`agent-default-model`／`speech-to-text`／`locale`／`permission`／`pwsh-sandbox`／`web-search-deepseek`，加 `univer` 的重复覆盖 1 条），只在路线 A 里出现。
 
 > 可选件 `dsh-purge-community`（[`optional/purge/`](../optional/purge/README.md)，默认不装）**不在这 14 条里**：它的配置全在包内 `cordis.patch.yml`，装上插件就带默认值；要改去它的设置页或包内那份。
 
@@ -78,5 +78,5 @@ B ＋ C 是最常见的组合。
 
 1. **数条目**：`cordis.patch.plugins-only.yml` 应有 **14** 个 `- id:`（13 个 id），`cordis.patch.yml` 应有 **29** 个。
 2. **看设置页**：`prompt-enhance`、「状态文案」、免费搜索、`cost-meter`、`dsh-univer-office`、`mnemon`「记忆」卡片都该在。
-3. **验挂载 id**：跑 `../plugin-manifest/verify.ps1`，**32 个 id 各 1 行**（30 启用／2 停用；装了可选件加 `-IncludeOptional`）。
+3. **验挂载 id**：跑 `../plugin-manifest/verify.ps1`，**31 个 id 各 1 行**（29 启用／2 停用；装了可选件加 `-IncludeOptional`）。
 4. 启动时**不该**再出现 `patch: entry "…" not found`（本机已清掉全部 13 个失效 id／15 条失效 entry）。

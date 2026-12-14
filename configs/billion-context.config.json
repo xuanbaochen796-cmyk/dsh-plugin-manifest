@@ -1,4 +1,9 @@
 {
   "providers": {},
-  "compress": {}
+  "compress": {
+    "maxContextLimit": "50%"
+  },
+  "dsh": {
+    "contextTab": false
+  }
 }

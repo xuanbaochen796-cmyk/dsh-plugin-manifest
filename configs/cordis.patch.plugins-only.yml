@@ -1,4 +1,4 @@
-# cordis.patch.yml —— 只含「插件相关」的条目（从同目录 cordis.patch.yml 摘出，2026-12-03 本机快照）
+# cordis.patch.yml —— 只含「插件相关」的条目（从同目录 cordis.patch.yml 摘出，2026-12-14 本机快照）
 # 用法：把下面整段（含本注释可删）追加/合并到你 profile 的 cordis.patch.yml 顶层数组；
 #      宿主自带条目（ui-* / llm-* / subagent / speech-to-text / permission / agent-default-model 等）没有放进来。
 #      每条的 id 与说明见同目录 README.md 的「条目归属」表。
@@ -141,7 +141,7 @@
     restorePointer: true
     protectPasswords: true
     windowChangeGuard: true
-    workMode: collab
+    workMode: efficient
     browserLane: auto
     agentBrowser: auto
     handOff: true
