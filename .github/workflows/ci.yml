@@ -58,7 +58,7 @@ jobs:
           Write-Host 'line endings ok'
 
       - name: Tag matches CHANGELOG
-        if: starts-with(github.ref, 'refs/tags/v')
+        if: startsWith(github.ref, 'refs/tags/v')
         shell: pwsh
         run: |
           $tag = $env:GITHUB_REF -replace '^refs/tags/',''
