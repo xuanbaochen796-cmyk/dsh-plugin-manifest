@@ -2,7 +2,7 @@
 
 格式：`## vX.Y.Z — YYYY-MM-DD` + 变更；版本号跟 git tag 对齐，未发布内容记在 `## Unreleased`。**每节标题下一行必须写 `tested-with: DSH <版本>`**（可多值），规则见 `CONTRIBUTING.md` §6。
 
-## Unreleased
+## v2.3.0 — 2026-12-15
 tested-with: DSH 0.2.2-rc.5
 
 ### 校验与脚本
