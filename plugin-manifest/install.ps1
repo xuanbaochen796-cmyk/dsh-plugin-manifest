@@ -50,8 +50,7 @@ $dsh = Resolve-DshCli $DshCli
 # installing 19 packages onto a host where one of them cannot even import wastes
 # a backup and a full install run; refuse up front, and say what is known.
 $dshVer = ''
-try { $dshVer = [string](& $dsh --version 2>$null | Select-Object -First 1) } catch { $dshVer = '' }
-$dshVer = $dshVer.Trim()
+try { $dshVer = Get-DshVersionToken ([string](& $dsh --version 2>$null | Out-String)) } catch { $dshVer = '' }
 $compat = Get-HostCompat $dshVer
 Write-Host ('host    : DSH {0}  ({1})' -f $(if ($dshVer) { $dshVer } else { 'unknown' }), $compat.Status)
 if ($compat.Status -eq 'incompatible') {

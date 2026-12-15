@@ -47,7 +47,7 @@ DSH 的第三方插件是散的：包散在 npm 与 GitHub，装法各不相同�
 ### 风险与限制（先读）
 
 - **收录不等于安全**：这里的「收录」只表示「在某台机器上实测跑起来了」，不是安全审计结论。每个插件的代码由它自己的上游作者维护，本仓不含任何插件代码。
-- **第三方代码跑在你的账号下**：安装即从 npm／GitHub 取包，插件能读你 profile 里的配置、会话与工作区文件。装了不信任的插件，等价于把那部分权限交给它。逐条行为记录见 [`docs/OPTIONAL_PLUGIN_SECURITY.md`](docs/OPTIONAL_PLUGIN_SECURITY.md)（目前只覆盖可选件）。
+- **第三方代码跑在你的账号下**：安装即从 npm／GitHub 取包，插件能读你 profile 里的配置、会话与工作区文件。装了不信任的插件，等价于把那部分权限交给它。核心 19 个包的权限元数据（`permissions`：文件范围／网络／子进程／凭据／是否改宿主清单）记录在 [`plugin-manifest/plugins.json`](plugin-manifest/plugins.json)，来自 2026-12-15 的静态源码扫描，**不是**运行期沙箱或安全审计结论：经 shell、桌面控制、依赖或原生代码获得的间接能力可能被低估。两个可选件的独立审查见 [`docs/OPTIONAL_PLUGIN_SECURITY.md`](docs/OPTIONAL_PLUGIN_SECURITY.md)。
 - **可选件默认不装，风险分档**：`dsh-boot-suite` 只换观感、不改宿主文件（`risk: low`——源码未审计，故不写 `none`）；`dsh-purge-community` 会改写宿主指令层、不在 npm、每次宿主升级要重装、卸载有残留（`risk: high`），**必须逐项确认**，不接受「一次性总授权」。见 [`optional/README.md`](optional/README.md)。
 - **没有可用性承诺**：单人维护，无 SLA。CI 只跑静态与单元检查（语法、清单不变量、探针判定矩阵），**不能替代**真机 `verify.ps1 -BootProbe`。
 - **责任与法律边界**：[`DISCLAIMER.md`](DISCLAIMER.md) 写明本仓担保什么、不担保什么；许可证是 MIT。免责声明不能免除法律强制规定的责任，也不构成法律意见——商用或对外分发前请自行做合规判断。
@@ -59,7 +59,7 @@ DSH 的第三方插件是散的：包散在 npm 与 GitHub，装法各不相同�
 
 1. **`add` 一条会重算整棵依赖**，可能顺带升级别的插件 → 安装前必须先做回退点。
 2. **装得上 ≠ 挂得上**：新版宿主有兼容门禁，`add` 成功仍可能在启动时被**静默拒挂** → 必须有独立的验收步骤，认挂载 id 不认返回码。
-3. **默认不锁版本，锁是可选项**：插件与宿主版本强耦合，锁死反而装不上 → 安装命令只写包名，装时取注册表当时的最新发布版，装完由宿主门禁验证兼容性；要换机复现再把安装快照交给 `-LockFile`（只锁直接依赖，不是完整可复现环境）。
+3. **默认不锁版本，锁是可选项**：插件与宿主版本强耦合，锁死反而装不上 → 安装命令只写包名，装时取注册表当时的最新发布版，装完由宿主门禁验证兼容性；要换机复现再把安装快照交给 `-LockFile`（只锁直接依赖，不是完整可复现环境）。本机 2026-12-15 验证通过的一组版本在 [`configs/install-snapshot.baseline.json`](configs/install-snapshot.baseline.json)（宿主 0.2.2-rc.5，19 核心 + 2 可选）；默认安装仍是 latest，“已验证”只指这一组宿主×插件版本，不是全版本兼容承诺。
 
 ### 快速开始
 
@@ -78,7 +78,7 @@ pwsh -NoProfile -File .\install.ps1 -Profile desktop `
   -DshCli 'C:\Program Files\DSH\resources\runtime\cli\bin\dsh.cmd'
 ```
 
-普通 `dsh web` profile 去掉 `-DshCli` 即可。国内镜像默认开（`-Registry ''` 关闭）。脚本先校宿主版本（已知不兼容直接拒绝，`-AllowIncompatibleHost` 可强装）与锁文件（给了 `-LockFile` 时必须覆盖全部 19 个包），再把 5 个配置文件备份到 `.backup-desktop-<时间戳>`。
+普通 `dsh web` profile 去掉 `-DshCli` 即可。国内镜像默认开（`-Registry ''` 关闭）。脚本先校宿主版本（已知不兼容直接拒绝，`-AllowIncompatibleHost` 可强装）与锁文件（给了 `-LockFile` 时必须覆盖全部 19 个包），再把 5 个配置文件备份到 `.backup-desktop-<时间戳>`。这 5 个文件只是**配置回退点**，不等于完整回滚：它不会自动卸载新装的插件，也不包含 pnpm 依赖目录。
 
 **2. 重启宿主**
 
@@ -91,9 +91,9 @@ pwsh -NoProfile -File .\verify.ps1 -Profile desktop -TwinProfile `
   -DshCli 'C:\Program Files\DSH\resources\runtime\cli\bin\dsh.cmd'
 ```
 
-看到 `RESULT: OK` 才算装完。装了可选件就加 `-IncludeOptional`（全选）或 `-OptionalName <包名>`（只算点名的那几个）；锁定安装过再加 `-LockFile <锁文件>` 核版本。
+看到 `RESULT: OK` 才算装完。装了可选件就加 `-IncludeOptional`（全选）或 `-OptionalName <包名>`（只算点名的那几个）；`-OptionalName` 覆盖 `-IncludeOptional`（两个都写时只算点名的，未知包名直接报错）；锁定安装过再加 `-LockFile <锁文件>` 核版本。
 
-判定现在分四行：`install`（逐包名核对，报缺失／多余／版本 drift）／`mount`（31 个 id 各 1 行、无 `incompatible`）／`boot`（启动探针）／`overall`。默认不跑探针，`boot` 行会写 `probe not run`，`overall` 不含它。
+判定现在分四行：`install`（逐包名核对，报缺失／多余／版本 drift；解析出 0 个包也判失败）／`mount`（31 个 id 各 1 行、无 `incompatible`）／`boot`（启动探针）／`overall`。默认不跑探针，`boot` 行会写 `probe not run`，`overall` 不含它。探针一旦运行，`ready` 后 3 秒存活与 `dsh web: http` 5 秒内可达都必须实测通过；状态 `ready` 但没取到 HTTP 健康（含日志里没有可请求 URL）判 FAIL，不会降成 skipped。
 
 想连「挂上了但 import 崩了」一起核，再跑一次（多花 20–40 秒，会真启动一个临时 profile）：
 
@@ -102,7 +102,7 @@ pwsh -NoProfile -File .\verify.ps1 -Profile desktop -TwinProfile `
   -DshCli 'C:\Program Files\DSH\resources\runtime\cli\bin\dsh.cmd' -BootProbe
 ```
 
-装了可选件再加 `-IncludeOptional`，两个开关可以同时给。
+装了可选件再加 `-IncludeOptional`；点名可选件用 `-OptionalName`，它覆盖 `-IncludeOptional`（两个都写时只算点名的，未知名称直接报错）。
 
 ### 插件总表
 
@@ -174,8 +174,9 @@ pwsh -NoProfile -File .\verify.ps1 -Profile desktop -TwinProfile `
 │  ├─ setup-toolchain.ps1          ← 联网补装（-Offline 用本地安装包）
 │  ├─ fetch-offline.ps1            ← 在联网机器预下载安装包到 offline/
 │  └─ offline/README.md            ← 离线包清单与校验；安装包本体不入库
-├─ configs/                        ← 设置快照（纯文本，不含凭据）
+├─ configs/                        ← 设置快照（纯文本，不含凭据）＋已验证版本基线
 │  ├─ README.md                    ← 三条搬迁路线与落点
+│  ├─ install-snapshot.baseline.json ← 已验证版本组（供 -LockFile，不是宿主配置）
 │  ├─ cordis.patch.yml             ← profile 覆盖全量（29 条）
 │  ├─ cordis.patch.plugins-only.yml← 只含插件条目（14 条，推荐）
 │  ├─ status-rotator.config.json
@@ -206,9 +207,9 @@ pwsh -NoProfile -File .\verify.ps1 -Profile desktop -TwinProfile `
 
 | 行 | 判据 | 失败含义 |
 | --- | --- | --- |
-| `install` | 19 个核心包**逐个按名核对**（缺失／多余都算失败）；`-IncludeOptional` 21、`-OptionalName` 按点名加，装了但没点名的可选件算范围外（只打一行 `note`，不判失败）；给了 `-LockFile` 时还要求核心包版本一致，未入锁的可选件只打软警告 | 装漏、被别的 `add` 重算掉，或锁的版本已漂移 |
+| `install` | 19 个核心包**逐个按名核对**（缺失／多余都算失败）；`-IncludeOptional` 21、`-OptionalName` 按点名加（**覆盖** `-IncludeOptional`），装了但没点名的可选件算范围外（只打一行 `note`，不判失败）；`dsh plugin list` 解析出 0 个包或空输出直接判 FAIL；给了 `-LockFile` 时还要求核心包版本一致，未入锁的可选件只打软警告 | 装漏、被别的 `add` 重算掉，或锁的版本已漂移 |
 | `mount` | 31 个挂载 id 在 `--dump-config` 里**各恰好 1 行**（`-IncludeOptional` 时再加可选件 6 条）；`dsh plugin list` 无 `incompatible with` | 被兼容门禁静默拒挂 |
-| `boot` | `-BootProbe` 时：真启动一次，状态必须是 `ready`，`ready` 后 3 秒进程仍存活，`dsh web: http` 能在 5 秒内取到，`did not activate` 为 0，`failed to import` 为 0 | 挂上了但启动时崩了，或起得来又立刻退出 |
+| `boot` | `-BootProbe` 时：真启动一次，状态必须是 `ready`，`ready` 后 3 秒进程仍存活，`dsh web: http` 能在 5 秒内取到，`did not activate` 为 0，`failed to import` 为 0；`ready` 了却没取到 HTTP 健康（含日志无 URL）判 FAIL，只有未跑探针才 skipped | 挂上了但启动时崩了，或起得来又立刻退出 |
 | `overall` | 上面三项（未跑探针时两项）全 OK | —— |
 
 `boot` 是**失败关闭**的：探针没拿到 `ready`、日志为空、状态行缺失或无法识别，一律算失败；没加 `-BootProbe` 时它显示 `probe not run (-BootProbe off) -> not checked`，`overall` 不把「没检查」当通过。
@@ -224,7 +225,7 @@ pwsh -NoProfile -File .\verify.ps1 -Profile desktop -TwinProfile `
 | [`optional/boot-suite/README.md`](optional/boot-suite/README.md) | 低风险可选件：开机动画的装／卸与回退 |
 | [`optional/purge/README.md`](optional/purge/README.md) | 有风险可选件：法律风险、安装风险、声明与卸载 |
 | [`toolchain/README.md`](toolchain/README.md) | 依赖体检／补装／离线包的用法 |
-| [`configs/README.md`](configs/README.md) | 设置快照的六个文件、三条路线、落点、不要抄什么 |
+| [`configs/README.md`](configs/README.md) | 设置快照与已验证版本基线（7 个文件）、三条路线、落点、不要抄什么 |
 | [`docs/plugin-configs.md`](docs/plugin-configs.md) | 各插件的配置位置与前置细节、门禁／热挂载／选型理由 |
 | [`docs/plugins.md`](docs/plugins.md) | 19 个插件逐条 + 两类可选件：挂载 id、用途、上游、踩坑点 |
 | [`docs/troubleshooting.md`](docs/troubleshooting.md) | 常见现象 → 原因 → 处置，含强制豁免与换宿主版本清单 |
@@ -245,6 +246,7 @@ pwsh -NoProfile -File .\verify.ps1 -Profile desktop -TwinProfile `
 | Shell | PowerShell 7.7.0（`pwsh`） |
 | profile | `desktop`（单 profile） |
 | 实测 | 2026-12-03；核心 19 包／31 挂载 id（29 启用 + 2 停用）＋ 2 可选件（boot-suite／purge） |
+| 已验证版本组 | 2026-12-15：19 核心＋2 可选的精确版本见 [`configs/install-snapshot.baseline.json`](configs/install-snapshot.baseline.json)，对应宿主 `0.2.2-rc.5`；可作 `-LockFile`，不是全版本兼容矩阵 |
 
 ### 不含什么
 
@@ -286,7 +288,7 @@ pwsh -NoProfile -File .\verify.ps1 -Profile desktop -TwinProfile `
 
 ### 0 权威顺序
 
-1. `plugin-manifest/plugins.json` —— 唯一事实源（包 → 挂载 id → 用途 → 上游；`counts`；`optional[]`；`mountIds[]`；`bundledNotToAdd[]`；`retired[]`）。
+1. `plugin-manifest/plugins.json` —— 唯一事实源（包 → 挂载 id → 用途 → 上游 → 权限元数据；`counts`；`optional[]`；`mountIds[]`；`bundledNotToAdd[]`；`retired[]`；`permissionAudit`）。
 2. `plugin-manifest/install.ps1`、`plugin-manifest/verify.ps1` —— 可执行事实；脚本行为与 JSON 冲突时以脚本实际行为为准，并判定 JSON 过期。
 3. 其余 Markdown —— 派生物，只做解释；与 1、2 冲突时改文档，不改事实源。
 4. 旧 `configs/DSH-插件安装清单.md`（2026-12-03 的 21 条自足版）已于 2026-12-06 删除：独有的配置细节并入 `docs/plugin-configs.md`，正文只在 Git 历史与工作区回收站里可查，**不作为现行清单**。
@@ -295,18 +297,18 @@ pwsh -NoProfile -File .\verify.ps1 -Profile desktop -TwinProfile `
 
 | 路径 | 角色 | 改动代价 |
 | --- | --- | --- |
-| `plugin-manifest/plugins.json` | 事实层；`counts` 必须与数组长度自洽 | 高：任何增删都要连带改 4 处（见 §4） |
+| `plugin-manifest/plugins.json` | 事实层；`counts` 必须与数组长度自洽；`permissions[]`/`permissionAudit` 是静态源码扫描元数据（非运行期沙箱结论） | 高：任何增删都要连带改 4 处（见 §4） |
 | `plugin-manifest/install.ps1` | 执行层；`$pkgs` 是**硬编码数组**，JSON 变了它必须手动同步 | 高 |
 | `plugin-manifest/verify.ps1` | 验证层；读 JSON，逐个包名＋版本核对，再逐 id 精确计数 | 中 |
 | `plugin-manifest/lib/boot-probe.ps1` | 启动探针的判定逻辑（纯函数，输入状态与日志文本，输出 `Passed`／`Problems`）；`verify.ps1` dot-source 它 | 中：改判定规则必须同步 `tests/boot-probe.Tests.ps1` |
-| `tests/*.Tests.ps1` | 两套离线自检：`manifest.Tests.ps1`（清单不变量与安全性扫描）、`boot-probe.Tests.ps1`（探针判定矩阵） | 低：新增不变量时加断言 |
-| `.github/workflows/ci.yml`、`.github/ISSUE_TEMPLATE/`、`.github/PULL_REQUEST_TEMPLATE.md` | CI 与协作模板；CI 只跑语法、两套测试与 JSON 解析 | 低 |
+| `tests/*.Tests.ps1` | 两套离线自检：`manifest.Tests.ps1`（清单不变量、权限/基线字段、选择器/版本解析与生成物顺序）、`boot-probe.Tests.ps1`（探针判定矩阵，含后段失败仍 exit 1） | 低：新增不变量时加断言 |
+| `.github/workflows/ci.yml`、`.github/ISSUE_TEMPLATE/`、`.github/PULL_REQUEST_TEMPLATE.md` | CI 与协作模板；CI 跑语法、两套测试、JSON 解析、EOL 检查与 tag/CHANGELOG 对应检查 | 低 |
 | `DISCLAIMER.md`、`SECURITY.md`、`CONTRIBUTING.md`、`CHANGELOG.md` | 责任边界／漏洞渠道／收录流程／变更记录 | 中：改流程要同步 §4 |
 | `docs/OPTIONAL_PLUGIN_SECURITY.md` | 可选件安全审查记录；每个 `optional[]` 条目都必须在这里有一条 | 中：新增可选件必须补 |
 | `plugins.json` 的 `optional[]` | 可选件台账；id 不得出现在 `mountIds[]` | 中 |
 | `optional/purge/install.ps1` | 可选件安装器；**必须** `-IAcceptRisk` 才动手 | 中 |
 | `toolchain/*.ps1` | 依赖体检／补装／离线包；只动本机运行时，不碰 profile | 低 |
-| `configs/*.yml`、`configs/*.json` | 设置快照；纯文本、无凭据 | 低（但属「用户配置」，改前备份） |
+| `configs/*.yml`、`configs/*.json` | 设置快照与已验证版本基线；纯文本、无凭据 | 低（但属「用户配置」，改前备份） |
 | `docs/*.md`、根 `README.md`、`插件名单.md` | 派生物 | 低 |
 | `LICENSE` | MIT；只覆盖本仓的清单、脚本与文档，不含任何插件代码 | 低（换许可证要全仓同意） |
 | `.gitattributes` | `* -text`：索引里存的就是 CRLF 字节，不做 EOL 归一化 | 低（但加 `text=auto` 会把全仓标成 modified） |
@@ -316,11 +318,11 @@ pwsh -NoProfile -File .\verify.ps1 -Profile desktop -TwinProfile `
 - **INV-1 包数五处一致**：`counts.packages` == `packages.length` == `install.ps1` 的 `$pkgs` 条数 == `插件名单.md` 行数 == 根 README「插件总表」数据行数。
 - **INV-2 id 集合自洽**：`counts.mountIds` == `mountIds.length`；`packages[].ids` 的并集 == `mountIds` 集合；无重复、无空串。
 - **INV-3 启停相加**：`counts.enabled + counts.disabled` == `counts.mountIds`（当前 29 + 2 = 31）。
-- **INV-4 可选件隔离**：`optional[].ids` 与 `mountIds[]` 无交集；`verify.ps1` 默认不核它们，只有 `-IncludeOptional`（全选）或 `-OptionalName`（点名）才并入，并按并入条数把期望包数加上去（当前 2 条）。装了就属于「范围外」，不算 `extra`、不计入期望包数；`-LockFile` 也不要求可选件入锁（入了不算多余，没入只打软警告）。
+- **INV-4 可选件隔离**：`optional[].ids` 与 `mountIds[]` 无交集；`verify.ps1` 默认不核它们，只有 `-IncludeOptional`（全选）或 `-OptionalName`（点名）才并入，并按并入条数把期望包数加上去（当前 2 条）；`-OptionalName` 覆盖 `-IncludeOptional`，未知名称直接报错。装了就属于「范围外」，不算 `extra`、不计入期望包数；`-LockFile` 也不要求可选件入锁（入了不算多余，没入只打软警告）。
 - **INV-5 精确匹配**：验收用 `^\s*- id: <id>\s*$`；禁止 `-match`／`-like` 宽匹配（`id: univer` 会吃掉 `univer-viewer`）。
-- **INV-6 装前回退点**：任何 `dsh plugin add` 之前必须备份 `package.json`、`pnpm-lock.yaml`、`pnpm-workspace.yaml`、`cordis.patch.yml`、`cordis.yml` 到 `.backup-<profile>-<ts>`。
-- **INV-7 默认不锁版本**：安装标识只写包名（`file:`／`github:` 除外，属可选件与本地件）；要复现时用 `-LockFile` 把直接依赖的版本钉住——那是显式选择的锁定模式，不是默认行为。
-- **INV-8 仓库卫生**：Markdown 与 `.ps1` 用 CRLF；`configs/` 下由宿主自己写出的快照（`.yml`／`.json`）保留 LF 原样，**不要**做 EOL 转换；不写凭据、token、绝对用户路径；`toolchain/offline/*` 二进制不入库（仅 `README.md`）。
+- **INV-6 装前回退点**：任何 `dsh plugin add` 之前必须备份 `package.json`、`pnpm-lock.yaml`、`pnpm-workspace.yaml`、`cordis.patch.yml`、`cordis.yml` 到 `.backup-<profile>-<ts>`。这只是**配置文件**回退点，不等于完整回滚：不会自动卸载插件或恢复 pnpm 依赖内容。
+- **INV-7 默认不锁版本**：安装标识只写包名（`file:`／`github:` 除外，属可选件与本地件）；要复现时用 `-LockFile` 把直接依赖的版本钉住——那是显式选择的锁定模式，不是默认行为；`configs/install-snapshot.baseline.json` 是一份已验证版本组，只用于显式锁定，不改变默认 latest。
+- **INV-8 仓库卫生**：Markdown 与 `.ps1` 默认用 CRLF；固定用 LF 的例外：`.github/**`、`configs/*.json`、`configs/*.yml`、`plugin-manifest/plugins.json`、`插件名单.md`（`configs/whale-widget.json` 为单行无换行件）；禁止混合行尾（CI 检查）；不写凭据、token、绝对用户路径；`toolchain/offline/*` 二进制不入库（仅 `README.md`）。
 - **INV-9 不建库**：不得 `git init`；不得 `commit`／`push`／`tag` 除非作者当次明确授权。
 
 ### 3 标准命令

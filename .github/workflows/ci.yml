@@ -3,6 +3,7 @@ name: ci
 on:
   push:
     branches: [main]
+    tags: ['v*']
   pull_request:
   workflow_dispatch:
 
@@ -16,6 +17,66 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+
+      - name: Line endings
+        shell: pwsh
+        run: |
+          $psi = [System.Diagnostics.ProcessStartInfo]::new('git')
+          $psi.ArgumentList.Add('-c'); $psi.ArgumentList.Add('core.quotepath=false'); $psi.ArgumentList.Add('ls-files'); $psi.ArgumentList.Add('-z')
+          $psi.RedirectStandardOutput = $true
+          $psi.StandardOutputEncoding = [System.Text.UTF8Encoding]::new($false)
+          $psi.UseShellExecute = $false
+          $proc = [System.Diagnostics.Process]::Start($psi)
+          $out = $proc.StandardOutput.ReadToEnd()
+          $proc.WaitForExit()
+          if ($proc.ExitCode -ne 0) { exit 1 }
+          $files = $out.Split([char]0, [System.StringSplitOptions]::RemoveEmptyEntries)
+          $bad = 0
+          foreach ($rel in $files) {
+            $bytes = [System.IO.File]::ReadAllBytes((Join-Path (Get-Location) $rel))
+            if ($bytes -contains 0) { continue }
+            $crlf = 0; $lf = 0; $cr = 0
+            for ($i = 0; $i -lt $bytes.Length; $i++) {
+              if ($bytes[$i] -eq 10) {
+                if ($i -gt 0 -and $bytes[$i - 1] -eq 13) { $crlf++ } else { $lf++ }
+              } elseif ($bytes[$i] -eq 13 -and ($i + 1 -ge $bytes.Length -or $bytes[$i + 1] -ne 10)) { $cr++ }
+            }
+            if ($crlf + $lf + $cr -eq 0) { continue }
+            $lfAllowed = $rel -like '.github/*' -or $rel -like 'configs/*.json' -or $rel -like 'configs/*.yml' -or $rel -eq 'plugin-manifest/plugins.json' -or $rel -eq '插件名单.md'
+            if ($cr -gt 0 -or ($crlf -gt 0 -and $lf -gt 0)) {
+              Write-Host "::error file=$rel::mixed line endings (CRLF=$crlf LF=$lf loneCR=$cr)"
+              $bad++
+            } elseif ($lfAllowed -and $crlf -gt 0) {
+              Write-Host "::error file=$rel::must use LF only (found CRLF=$crlf)"
+              $bad++
+            } elseif (-not $lfAllowed -and $lf -gt 0) {
+              Write-Host "::error file=$rel::must use CRLF only (found LF=$lf)"
+              $bad++
+            }
+          }
+          if ($bad) { exit 1 }
+          Write-Host 'line endings ok'
+
+      - name: Tag matches CHANGELOG
+        if: starts-with(github.ref, 'refs/tags/v')
+        shell: pwsh
+        run: |
+          $tag = $env:GITHUB_REF -replace '^refs/tags/',''
+          $lines = @(Get-Content -LiteralPath CHANGELOG.md -Encoding UTF8)
+          $hits = @(for ($i = 0; $i -lt $lines.Count; $i++) {
+            if ($lines[$i] -match ('^##\s+' + [regex]::Escape($tag) + '(?:\s|$)')) { $i }
+          })
+          if ($hits.Count -ne 1) {
+            Write-Host "::error::CHANGELOG.md must have exactly one section heading for $tag (found $($hits.Count))"
+            exit 1
+          }
+          $i = $hits[0]
+          $testedLine = if ($i + 1 -lt $lines.Count) { $lines[$i + 1] } else { '' }
+          if ($testedLine -notmatch '^tested-with:\s*DSH\s+\S') {
+            Write-Host "::error::section for $tag must be followed by a 'tested-with: DSH <version>' line"
+            exit 1
+          }
+          Write-Host "tag $tag matches CHANGELOG (tested-with ok)"
 
       - name: Tool versions
         shell: pwsh

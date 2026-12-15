@@ -25,7 +25,23 @@
       ],
       "purpose": "余额小鲸鱼挂件（余额／今日用量／峰谷定价／泡泡音效）",
       "source": "npm; github.com/MeteorNOX/DeepSeek-Balance-Whale-Widget",
-      "note": "也可用 github:MeteorNOX/DeepSeek-Balance-Whale-Widget，该方式走 codeload.github.com、不走 registry"
+      "note": "也可用 github:MeteorNOX/DeepSeek-Balance-Whale-Widget，该方式走 codeload.github.com、不走 registry",
+      "permissions": {
+        "fs": [
+          "dsh-home"
+        ],
+        "net": [
+          "outbound"
+        ],
+        "exec": [
+          "shell"
+        ],
+        "credentials": [
+          "host-store"
+        ],
+        "modifiesHost": false,
+        "evidence": "lib/index.js writes own data under DSH_HOME, polls external usage/version endpoints, runs fixed shell command npm view, and reads official credentials through ctx.credentials."
+      }
     },
     {
       "i": 2,
@@ -34,7 +50,26 @@
         "dsh-market"
       ],
       "purpose": "插件市场 GUI",
-      "source": "npm; github.com/dsh-market/dsh-market"
+      "source": "npm; github.com/dsh-market/dsh-market",
+      "permissions": {
+        "fs": [
+          "dsh-home",
+          "home",
+          "temp"
+        ],
+        "net": [
+          "outbound",
+          "loopback"
+        ],
+        "exec": [
+          "process-spawn"
+        ],
+        "credentials": [
+          "credential-files"
+        ],
+        "modifiesHost": true,
+        "evidence": "lib/routes.js writes profile package.json; lib/backup.js and related modules back up/restore profiles, caches, and npmrc-like credential files; fetches npm/GitHub/Gist and opens local OAuth/recovery listeners; spawns CLI helpers."
+      }
     },
     {
       "i": 3,
@@ -43,7 +78,27 @@
         "better-sidebar"
       ],
       "purpose": "侧边栏增强",
-      "source": "npm; github.com/omdsh-dev/DSH-better-sidebar"
+      "source": "npm; github.com/omdsh-dev/DSH-better-sidebar",
+      "permissions": {
+        "fs": [
+          "workspace",
+          "dsh-home",
+          "home",
+          "temp"
+        ],
+        "net": [
+          "loopback"
+        ],
+        "exec": [
+          "shell",
+          "process-spawn"
+        ],
+        "credentials": [
+          "none"
+        ],
+        "modifiesHost": false,
+        "evidence": "lib/index.js provides file tree/editor, git operations, PTY terminal, and a WebSocket server; logs and pty deps live under DSH_HOME; no direct host credential API use found."
+      }
     },
     {
       "i": 4,
@@ -52,7 +107,23 @@
         "dsh-context"
       ],
       "purpose": "上下文占用面板 + /context",
-      "source": "npm; github.com/bowenliang123/dsh-context"
+      "source": "npm; github.com/bowenliang123/dsh-context",
+      "permissions": {
+        "fs": [
+          "dsh-home"
+        ],
+        "net": [
+          "outbound"
+        ],
+        "exec": [
+          "none"
+        ],
+        "credentials": [
+          "none"
+        ],
+        "modifiesHost": false,
+        "evidence": "lib/index.js writes atomic state files and fetches provider/model metadata; reads provider apiKeyEnv names and baseURL values, not key values."
+      }
     },
     {
       "i": 5,
@@ -61,7 +132,23 @@
         "prompt-enhance"
       ],
       "purpose": "提示词增强",
-      "source": "npm; github.com/rongxingda/dsh-prompt-enhance"
+      "source": "npm; github.com/rongxingda/dsh-prompt-enhance",
+      "permissions": {
+        "fs": [
+          "none"
+        ],
+        "net": [
+          "none"
+        ],
+        "exec": [
+          "none"
+        ],
+        "credentials": [
+          "host-llm"
+        ],
+        "modifiesHost": false,
+        "evidence": "lib/index.js has no direct fs write, network, or child-process use; uses the host LLM route for rewriting."
+      }
     },
     {
       "i": 6,
@@ -72,7 +159,27 @@
       ],
       "purpose": "上下文管理与压缩（会关闭 DSH 原生自动压缩）",
       "source": "npm; github.com/ranxianglei/billion-context",
-      "note": "第 2 个 id 由包内 dsh.bundle.patch.yml 插入，始终开启"
+      "note": "第 2 个 id 由包内 dsh.bundle.patch.yml 插入，始终开启",
+      "permissions": {
+        "fs": [
+          "dsh-home",
+          "home",
+          "temp"
+        ],
+        "net": [
+          "outbound",
+          "loopback"
+        ],
+        "exec": [
+          "process-spawn"
+        ],
+        "credentials": [
+          "host-store",
+          "credential-files"
+        ],
+        "modifiesHost": false,
+        "evidence": "dist/* writes own state/config under DSH_HOME and user home, runs local management/proxy listeners, spawns agent CLIs, and reads ctx.credentials; DSH profile paths are read for session discovery; no direct write to DSH profile manifests found."
+      }
     },
     {
       "i": 7,
@@ -81,7 +188,24 @@
         "ui-workspace-archive-manager"
       ],
       "purpose": "会话归档",
-      "source": "npm; github.com/MichengAI/dsh-archive-manager"
+      "source": "npm; github.com/MichengAI/dsh-archive-manager",
+      "permissions": {
+        "fs": [
+          "workspace",
+          "dsh-home"
+        ],
+        "net": [
+          "none"
+        ],
+        "exec": [
+          "process-spawn"
+        ],
+        "credentials": [
+          "none"
+        ],
+        "modifiesHost": false,
+        "evidence": "lib/* stores archives/session metadata under DSH_HOME and uses OS reveal-path helpers; no network or credential API use found."
+      }
     },
     {
       "i": 8,
@@ -90,7 +214,26 @@
         "web-search-free"
       ],
       "purpose": "免 API key 搜索 provider（接管宿主 web 节）",
-      "source": "npm; github.com/DDDMUC/dsh-free-search"
+      "source": "npm; github.com/DDDMUC/dsh-free-search",
+      "permissions": {
+        "fs": [
+          "dsh-home",
+          "home",
+          "temp"
+        ],
+        "net": [
+          "outbound"
+        ],
+        "exec": [
+          "process-spawn"
+        ],
+        "credentials": [
+          "plugin-config",
+          "env"
+        ],
+        "modifiesHost": false,
+        "evidence": "lib/* uses multiple search/fetch providers without SSRF protection, caches/cooldowns under DSH_HOME, spawns helper/installer processes, and reads API keys from plugin settings or env vars."
+      }
     },
     {
       "i": 9,
@@ -100,7 +243,28 @@
       ],
       "purpose": "Office/Univer 读写、截图、打印 PDF",
       "source": "npm; github.com/dream-num/dsh-univer-office",
-      "note": "必须有真 Chrome/Chromium，否则截图与 PDF 必失败；约 226 MB"
+      "note": "必须有真 Chrome/Chromium，否则截图与 PDF 必失败；约 226 MB",
+      "permissions": {
+        "fs": [
+          "workspace",
+          "dsh-home",
+          "home",
+          "temp"
+        ],
+        "net": [
+          "outbound",
+          "loopback"
+        ],
+        "exec": [
+          "process-spawn"
+        ],
+        "credentials": [
+          "plugin-config",
+          "env"
+        ],
+        "modifiesHost": false,
+        "evidence": "lib/* and artifacts/* access unit files and temp data, run Chrome/render workers, use local gateway/CDP loopback, send telemetry (default on), and read UNIVER_LICENSE_KEY."
+      }
     },
     {
       "i": 10,
@@ -110,7 +274,23 @@
       ],
       "purpose": "状态栏文案轮换",
       "source": "npm; github.com/01Virex/dsh-status-rotator",
-      "note": "首次装完必须重启宿主一次"
+      "note": "首次装完必须重启宿主一次",
+      "permissions": {
+        "fs": [
+          "dsh-home"
+        ],
+        "net": [
+          "outbound"
+        ],
+        "exec": [
+          "none"
+        ],
+        "credentials": [
+          "none"
+        ],
+        "modifiesHost": false,
+        "evidence": "lib/index.js and gen-config.cjs write config and phrase-bank cache under DSH_HOME; fetches the remote phrase bank; no child-process or credential API use found."
+      }
     },
     {
       "i": 11,
@@ -119,7 +299,26 @@
         "cost-meter"
       ],
       "purpose": "成本统计面板与配额条",
-      "source": "npm; github.com/Han-1413141/dsh-cost-meter"
+      "source": "npm; github.com/Han-1413141/dsh-cost-meter",
+      "permissions": {
+        "fs": [
+          "dsh-home",
+          "home",
+          "temp"
+        ],
+        "net": [
+          "outbound",
+          "loopback"
+        ],
+        "exec": [
+          "process-spawn"
+        ],
+        "credentials": [
+          "host-store"
+        ],
+        "modifiesHost": false,
+        "evidence": "lib/* updates ledger and session-derived caches under DSH_HOME, calls quota/balance services, opens local OAuth listeners, spawns CLI helpers, and reads provider credentials via credentialRef."
+      }
     },
     {
       "i": 12,
@@ -139,7 +338,28 @@
       ],
       "purpose": "分层记忆（运行时记忆／项目档案／记忆空间）",
       "source": "npm; github.com/omdsh-dev/dsh-mnemon",
-      "note": "共 11 个 id，其中 mnemon-strategy-general 与 mnemon-strategy-scoped 默认停用但仍留在树里"
+      "note": "共 11 个 id，其中 mnemon-strategy-general 与 mnemon-strategy-scoped 默认停用但仍留在树里",
+      "permissions": {
+        "fs": [
+          "workspace",
+          "dsh-home",
+          "home",
+          "temp"
+        ],
+        "net": [
+          "outbound",
+          "loopback"
+        ],
+        "exec": [
+          "process-spawn"
+        ],
+        "credentials": [
+          "plugin-config",
+          "env"
+        ],
+        "modifiesHost": false,
+        "evidence": "lib/* stores memory databases/config under DSH_HOME or workspace, calls embedding endpoints including Ollama on localhost, spawns CLI helpers, and stores embedding API key/secret settings."
+      }
     },
     {
       "i": 13,
@@ -148,7 +368,23 @@
         "michengai-btw"
       ],
       "purpose": "一次性只读旁问 /btw",
-      "source": "npm; github.com/MichengAI/dsh-btw"
+      "source": "npm; github.com/MichengAI/dsh-btw",
+      "permissions": {
+        "fs": [
+          "none"
+        ],
+        "net": [
+          "none"
+        ],
+        "exec": [
+          "none"
+        ],
+        "credentials": [
+          "host-llm"
+        ],
+        "modifiesHost": false,
+        "evidence": "lib/index.js has no direct fs write, network, or child-process use; calls the host LLM route."
+      }
     },
     {
       "i": 14,
@@ -158,7 +394,27 @@
       ],
       "purpose": "Windows bash/PowerShell 7 + Rust 高速读写检索工具面",
       "source": "npm; github.com/T-Auto/dsh-ops",
-      "note": "只发布 Windows x64；0.5.4 起只挂 1 个 id"
+      "note": "只发布 Windows x64；0.5.4 起只挂 1 个 id",
+      "permissions": {
+        "fs": [
+          "workspace",
+          "dsh-home",
+          "home",
+          "temp"
+        ],
+        "net": [
+          "outbound",
+          "loopback"
+        ],
+        "exec": [
+          "shell"
+        ],
+        "credentials": [
+          "none"
+        ],
+        "modifiesHost": true,
+        "evidence": "lib/* exposes bash/PowerShell/Rust tool surfaces (arbitrary shell/network access), owns a loopback panel and DSH_HOME caches, and lib/profile-install.js installs/removes the plugin through the official profile CLI (writes profile). credential-policy.js denies listed credential paths; no direct credential API use found."
+      }
     },
     {
       "i": 15,
@@ -167,7 +423,24 @@
         "dsh-rewind-plugin"
       ],
       "purpose": "同窗口对话回退（↶ /rewind /undo）",
-      "source": "npm; github.com/SiriLee/dsh-rewind"
+      "source": "npm; github.com/SiriLee/dsh-rewind",
+      "permissions": {
+        "fs": [
+          "workspace",
+          "dsh-home"
+        ],
+        "net": [
+          "none"
+        ],
+        "exec": [
+          "none"
+        ],
+        "credentials": [
+          "none"
+        ],
+        "modifiesHost": false,
+        "evidence": "lib/index.js writes rewind snapshot data under DSH_HOME and appends session markers while reading workspace snapshots; no network, child-process, or credential API use found."
+      }
     },
     {
       "i": 16,
@@ -176,7 +449,23 @@
         "genui"
       ],
       "purpose": "生成式 UI（dsh-ui 围栏渲染表格／图表／表单／mermaid／3D）",
-      "source": "npm; github.com/omdsh-dev/dsh-genui"
+      "source": "npm; github.com/omdsh-dev/dsh-genui",
+      "permissions": {
+        "fs": [
+          "none"
+        ],
+        "net": [
+          "none"
+        ],
+        "exec": [
+          "none"
+        ],
+        "credentials": [
+          "none"
+        ],
+        "modifiesHost": false,
+        "evidence": "lib/index.js serves client rendering assets; no direct fs write, network, child-process, or credential API use found."
+      }
     },
     {
       "i": 17,
@@ -185,7 +474,25 @@
         "skills-manager"
       ],
       "purpose": "技能管理面板",
-      "source": "npm; github.com/MichengAI/dsh-skills-manager"
+      "source": "npm; github.com/MichengAI/dsh-skills-manager",
+      "permissions": {
+        "fs": [
+          "workspace",
+          "dsh-home",
+          "home"
+        ],
+        "net": [
+          "outbound"
+        ],
+        "exec": [
+          "process-spawn"
+        ],
+        "credentials": [
+          "none"
+        ],
+        "modifiesHost": false,
+        "evidence": "lib/* manages skill directories under DSH_HOME and user home, imports ZIPs, fetches the skills catalog, and spawns git for repository skills; git credentials are delegated to system/helper processes."
+      }
     },
     {
       "i": 18,
@@ -195,7 +502,26 @@
       ],
       "purpose": "电脑操作工具面（computer／computer_batch／windows／ui_elements／show_user／clipboard）",
       "source": "npm; github.com/copylee711/dsh-computer-use",
-      "note": "Windows x64，需 Electron 宿主"
+      "note": "Windows x64，需 Electron 宿主",
+      "permissions": {
+        "fs": [
+          "workspace",
+          "dsh-home",
+          "home",
+          "temp"
+        ],
+        "net": [
+          "loopback"
+        ],
+        "exec": [
+          "process-spawn"
+        ],
+        "credentials": [
+          "none"
+        ],
+        "modifiesHost": false,
+        "evidence": "lib/index.js and native workers control desktop windows/input/clipboard, store macros under DSH_HOME, and run a local IPC listener/native helper; does not type passwords, but keyboard/clipboard control can expose sensitive data."
+      }
     },
     {
       "i": 19,
@@ -206,7 +532,23 @@
       ],
       "purpose": "桌面端刷新按钮",
       "source": "npm; github.com/regrevia/dsh-unlag",
-      "note": "hmr 是宿主 entry，由包内 patch 打开 disabled:false；只在桌面 App 窗口显示"
+      "note": "hmr 是宿主 entry，由包内 patch 打开 disabled:false；只在桌面 App 窗口显示",
+      "permissions": {
+        "fs": [
+          "dsh-home"
+        ],
+        "net": [
+          "none"
+        ],
+        "exec": [
+          "none"
+        ],
+        "credentials": [
+          "none"
+        ],
+        "modifiesHost": false,
+        "evidence": "index.js writes logs/targets under DSH_HOME and toggles host HMR/refresh services; no direct profile manifest or host program-file write found."
+      }
     }
   ],
   "optional": [
@@ -286,5 +628,16 @@
     "dsh-office-tools",
     "@zhtx2026/dsh-pdf",
     "@vectorize-io/hindsight-coding-agents"
-  ]
+  ],
+  "permissionAudit": {
+    "method": "2026-12-15 static source scan of installed runtime files under the desktop profile node_modules (DSH 0.2.2-rc.5); not a runtime sandbox test",
+    "labels": {
+      "fs": "workspace=user project files; dsh-home=$DSH_HOME (plugin data, profiles, sessions); home=user home outside $DSH_HOME; temp=temporary files; none=no file access found",
+      "net": "outbound=initiates outbound HTTP(S)/socket requests; loopback=creates a local server/socket listener; none=none found",
+      "exec": "process-spawn=spawns fixed programs/helpers; shell=starts a shell or arbitrary command; none=none found",
+      "credentials": "host-llm=uses host LLM route; host-store=uses ctx.credentials/@deepseek-ai/dsh-credentials; plugin-config=stores or reads secrets in plugin settings; env=reads credential environment variables; credential-files=reads profile/config files that can contain credentials; none=none found",
+      "modifiesHost": "true=writes DSH profile manifests (package.json/cordis.patch.yml/bundles) or host application files; false=not found"
+    },
+    "limits": "Source scan only. Indirect access through spawned shells, desktop-control tools, dependencies, or native code is not fully enumerated; shell/desktop capabilities can reach more than the direct API calls listed."
+  }
 }

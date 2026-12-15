@@ -22,3 +22,13 @@ function Get-HostCompat([string]$Version) {
   }
   return [pscustomobject]@{ Version = $v; Status = "untested"; Reason = "no verification data for this host" }
 }
+
+# Extract the first SemVer token from a CLI --version output. The CLI may wrap
+# the version in a label or add build text; the compatibility gate must see the
+# bare version. Returns '' when no SemVer token is present.
+function Get-DshVersionToken([string]$Text) {
+  if (-not $Text) { return '' }
+  $m = [regex]::Match($Text, '(?<![0-9A-Za-z_.-])v?([0-9]+\.[0-9]+\.[0-9]+(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?)')
+  if ($m.Success) { return $m.Groups[1].Value }
+  return ''
+}

@@ -1,0 +1,39 @@
+{
+  "schemaVersion": 1,
+  "description": "Verified host x plugin version set from the desktop profile. The default installer still installs latest; pass this file to -LockFile to pin the core and optional versions below (optional entries are accepted but not required by the core lock check).",
+  "verifiedAt": "2026-12-15",
+  "host": {
+    "dshVersion": "0.2.2-rc.5",
+    "platform": "Windows 11 22631",
+    "shell": "PowerShell 7.7.0",
+    "profile": "desktop"
+  },
+  "source": "verify.ps1 -Profile desktop -TwinProfile -IncludeOptional -BootProbe on the local desktop profile",
+  "packages": {
+    "@changfenhuang/dsh-genui": "0.18.0",
+    "@copylee/dsh-computer-use": "1.2.5",
+    "@michengai/dsh-archive-manager": "1.8.2",
+    "@michengai/dsh-btw": "1.4.7",
+    "@michengai/dsh-skills-manager": "1.5.11",
+    "billion-context": "0.1.219",
+    "dsh-better-sidebar": "0.33.0",
+    "dsh-boot-suite": "2.16.18",
+    "dsh-context": "0.94.1",
+    "dsh-cost-meter": "1.9.112",
+    "dsh-free-search": "1.1.1",
+    "dsh-mnemon": "0.5.67",
+    "dsh-ops": "0.5.7",
+    "dsh-prompt-enhance": "0.3.6",
+    "dsh-purge-community": "1.8.1",
+    "dsh-rewind-plugin": "0.26.0",
+    "dsh-status-rotator": "0.38.0",
+    "dsh-univer-office": "0.7.0",
+    "dsh-unlag": "1.17.20",
+    "dsh-whale-widget": "0.4.2",
+    "dshmarket": "1.88.1"
+  },
+  "optionalPackages": {
+    "dsh-boot-suite": "2.16.18",
+    "dsh-purge-community": "1.8.1"
+  }
+}

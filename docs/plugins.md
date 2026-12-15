@@ -3,7 +3,7 @@
 核心 19 个包、31 个挂载 id（另 2 个可选件，见文末可选件一节）。逐条给出：挂载 id（**验收时要比对的字符串**）、用途、上游、以及换机器时容易踩的点。
 
 - 包名清单（纯文本、一行一个）见仓库根 [`插件名单.md`](../插件名单.md)。
-- 机器可读版本见 [`../plugin-manifest/plugins.json`](../plugin-manifest/plugins.json)。
+- 机器可读版本见 [`../plugin-manifest/plugins.json`](../plugin-manifest/plugins.json)；每个包的权限元数据（`packages[].permissions`，2026-12-15 静态源码扫描，非运行期沙箱结论）也在其中。
 - 安装与验收步骤见 [`../plugin-manifest/README.md`](../plugin-manifest/README.md)。
 
 ## 总览
@@ -152,7 +152,7 @@
 - 挂载 id：`copylee-computer-use`
 - 用途：`computer` / `computer_batch` / `windows` / `ui_elements` / `show_user` / `clipboard` 工具
 - 上游：npm；`github.com/copylee711/dsh-computer-use`
-- 备注：Windows x64、需 Electron 宿主；常用配置 `accessMode: per-app`、`sessionMode: off`、`overlay: true`、`workMode: collab`、`protectPasswords: true`
+- 备注：Windows x64、需 Electron 宿主；常用配置 `accessMode: per-app`、`sessionMode: off`、`overlay: true`、`workMode: efficient`、`protectPasswords: true`
 
 ### 19 · `dsh-unlag` — 桌面端刷新
 

@@ -141,6 +141,111 @@ Check 'install.ps1 snapshot records direct-dependency scope' ($inf -match 'locks
 Check 'verify.ps1 checks the lock against the core set only' ($vf -match 'Get-LockProblems \$lockInfo \$core' -and $vf -match 'AllowExtra')
 Check 'install.ps1 tolerates optional names in a lock' ($inf -match 'AllowExtra')
 Check 'install.ps1 has an explicit -NoSnapshot switch' ($inf -match '\[switch\]\$NoSnapshot')
+. (Join-Path $root 'plugin-manifest/lib/selection.ps1')
+
+# optional selection helper: names override include-all, unknown names throw
+$selAll = @('dsh-a', 'dsh-b', 'dsh-c' | ForEach-Object { [pscustomobject]@{ name = $_; ids = @($_) } })
+Check 'selection: no switches selects nothing' (@(Resolve-OptionalSelection -All $selAll).Count -eq 0)
+$selInc = @(Resolve-OptionalSelection -All $selAll -IncludeAll)
+$selIncNames = @($selInc | ForEach-Object { $_.name })
+Check 'selection: -IncludeAll selects all' ($selInc.Count -eq 3 -and ($selIncNames -contains 'dsh-a') -and ($selIncNames -contains 'dsh-c'))
+$selOne = @(Resolve-OptionalSelection -All $selAll -Names @('dsh-b'))
+Check 'selection: -Names selects the named package' ((@($selOne | ForEach-Object { $_.name }) -join ',') -eq 'dsh-b')
+$selOverride = @(Resolve-OptionalSelection -All $selAll -IncludeAll -Names @('dsh-b'))
+Check 'selection: -Names overrides -IncludeAll' ((@($selOverride | ForEach-Object { $_.name }) -join ',') -eq 'dsh-b' -and $selOverride[0].ids[0] -eq 'dsh-b')
+$selErr = ''
+try { [void](Resolve-OptionalSelection -All $selAll -Names @('not-optional')) } catch { $selErr = [string]$_.Exception.Message }
+Check 'selection: unknown name throws a clear error' ($selErr -match 'unknown optional package')
+
+# plugin list parser: scoped/unscoped names, tree glyph lines, empty output
+$list = @('├── @scope/pkg@1.2.3', '└── plain@0.4.0', 'not a package line') -join [Environment]::NewLine
+$parsed = ConvertFrom-PluginList $list
+Check 'list parser: two packages parsed' ($parsed.Count -eq 2)
+Check 'list parser: scoped name/version split at last @' ($parsed['@scope/pkg'] -eq '1.2.3')
+Check 'list parser: unscoped name/version split' ($parsed['plain'] -eq '0.4.0')
+Check 'list parser: empty text yields zero packages' ((ConvertFrom-PluginList '').Count -eq 0)
+
+# strict host version extraction from CLI banner
+Check 'version token: bare prerelease' ((Get-DshVersionToken '0.2.2-rc.5') -eq '0.2.2-rc.5')
+Check 'version token: embedded prerelease' ((Get-DshVersionToken 'dsh 0.2.2-rc.5 (build)') -eq '0.2.2-rc.5')
+Check 'version token: leading v and build metadata' ((Get-DshVersionToken 'v1.2.3+build.5') -eq '1.2.3+build.5')
+Check 'version token: empty input' ((Get-DshVersionToken '') -eq '')
+Check 'version token: text without a version' ((Get-DshVersionToken 'no version') -eq '')
+
+$coreNames = @($pkgs | ForEach-Object { [string]$_.name })
+$optNames = @($opt | ForEach-Object { [string]$_.name })
+Check '插件名单.md order == manifest order' (($names -join ',') -eq ($coreNames -join ','))
+$rowLines = @(Get-Content -LiteralPath (Join-Path $root 'README.md') | Where-Object { $_ -match '^\|\s*\d+\s*\|' })
+$rowOk = ($rowLines.Count -eq $coreNames.Count)
+for ($i = 0; $i -lt [Math]::Min($rowLines.Count, $coreNames.Count); $i++) {
+  if ($rowLines[$i] -notmatch [regex]::Escape($coreNames[$i])) { $rowOk = $false }
+}
+Check 'README plugin table matches manifest order' $rowOk
+
+Check 'verify.ps1 uses selection and list parser' ($vf -match 'Resolve-OptionalSelection' -and $vf -match 'ConvertFrom-PluginList' -and $vf -match 'listParseOk')
+Check 'verify.ps1 rejects an empty plugin list' ($vf -match 'zero packages')
+Check 'install.ps1 extracts the version token strictly' ($inf -match 'Get-DshVersionToken')
+
+# verified version set: host x plugin versions measured on the desktop profile
+$blPath = Join-Path $root 'configs/install-snapshot.baseline.json'
+$bl = $null
+if (Test-Path -LiteralPath $blPath) { $bl = Get-Content -LiteralPath $blPath -Raw | ConvertFrom-Json }
+Check 'baseline: file exists and has schema/host/date/source' ($null -ne $bl -and [int]$bl.schemaVersion -eq 1 -and [string]$bl.host.dshVersion -eq '0.2.2-rc.5' -and [string]$bl.host.platform -and [string]$bl.host.shell -and [string]$bl.host.profile -and [string]$bl.verifiedAt -and [string]$bl.source -match 'verify\.ps1')
+Check 'baseline: host version is a verified host' ((Get-HostCompat ([string]$bl.host.dshVersion)).Status -eq 'verified')
+$blPkgNames = @($bl.packages.PSObject.Properties.Name)
+$blOptNames = @($bl.optionalPackages.PSObject.Properties.Name)
+$blMissing = @(($coreNames + $optNames) | Where-Object { $blPkgNames -notcontains $_ })
+$blExtra = @($blPkgNames | Where-Object { ($coreNames + $optNames) -notcontains $_ })
+Check 'baseline: packages cover core + optional exactly' ($blMissing.Count -eq 0 -and $blExtra.Count -eq 0) (($blMissing + $blExtra) -join ',')
+$blBadVer = @()
+foreach ($n in $blPkgNames) {
+  $v = [string]$bl.packages.PSObject.Properties[$n].Value
+  if ($v -notmatch '^[0-9]+\.[0-9]+\.[0-9]+(?:-[0-9A-Za-z.-]+)?$') { $blBadVer += ($n + '=' + $v) }
+}
+Check 'baseline: versions are semver-like' ($blBadVer.Count -eq 0) ($blBadVer -join ',')
+$blBadOpt = @()
+foreach ($n in $optNames) {
+  $a = [string]$bl.optionalPackages.PSObject.Properties[$n].Value
+  $c = [string]$bl.packages.PSObject.Properties[$n].Value
+  if ($a -ne $c) { $blBadOpt += $n }
+}
+Check 'baseline: optionalPackages agree with packages' ($blBadOpt.Count -eq 0) ($blBadOpt -join ',')
+$blLock = Read-LockFile $blPath
+Check 'baseline: works as a lock for core + optional' (@(Get-LockProblems $blLock $coreNames -AllowExtra $optNames).Count -eq 0)
+
+# permission audit: complete fields, enum values, boolean flag, evidence for each package
+$pa = $m.permissionAudit
+Check 'permissionAudit: method and limits recorded' ($null -ne $pa -and [string]$pa.method -match 'static source scan' -and [string]$pa.limits)
+$labErr = @()
+foreach ($k in @('fs', 'net', 'exec', 'credentials', 'modifiesHost')) {
+  if (-not $pa.labels.PSObject.Properties[$k] -or -not [string]$pa.labels.PSObject.Properties[$k].Value) { $labErr += $k }
+}
+Check 'permissionAudit: five label definitions present' ($labErr.Count -eq 0) ($labErr -join ',')
+$enums = @{
+  fs = @('workspace', 'dsh-home', 'home', 'temp', 'none')
+  net = @('outbound', 'loopback', 'none')
+  exec = @('process-spawn', 'shell', 'none')
+  credentials = @('host-llm', 'host-store', 'plugin-config', 'env', 'credential-files', 'none')
+}
+$permErr = @()
+foreach ($p in $pkgs) {
+  if (-not $p.permissions) { $permErr += ($p.name + ': missing'); continue }
+  $pm = $p.permissions
+  foreach ($k in $enums.Keys) {
+    if (-not $pm.PSObject.Properties[$k]) { $permErr += ($p.name + ':' + $k + ' missing'); continue }
+    $vals = @($pm.PSObject.Properties[$k].Value)
+    if ($vals.Count -lt 1) { $permErr += ($p.name + ':' + $k + ' empty') }
+    foreach ($v in $vals) { if ($enums[$k] -notcontains $v) { $permErr += ($p.name + ':' + $k + '=' + $v) } }
+  }
+  if (-not ($pm.modifiesHost -is [bool])) { $permErr += ($p.name + ': modifiesHost not bool') }
+  if (-not [string]$pm.evidence) { $permErr += ($p.name + ': evidence missing') }
+}
+Check 'permissions: every package is complete and within enum' ($permErr.Count -eq 0) ($permErr -join '; ')
+$whalePkg = @($pkgs | Where-Object { $_.name -eq 'dsh-whale-widget' })[0]
+Check 'permissions: whale widget records the npm-view shell call' ($whalePkg.permissions.exec -contains 'shell')
+$hostWriters = @($pkgs | Where-Object { $_.permissions.modifiesHost -eq $true } | ForEach-Object { $_.name })
+Check 'permissions: dshmarket and dsh-ops are flagged as host writers' (($hostWriters -contains 'dshmarket') -and ($hostWriters -contains 'dsh-ops'))
+
 Write-Host ''
 if ($script:fail) { Write-Host ('RESULT: FAIL ({0})' -f $script:fail); exit 1 }
 Write-Host 'RESULT: OK'

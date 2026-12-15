@@ -22,6 +22,7 @@ $ErrorActionPreference = 'Stop'
 # probe evaluation and lock parsing live in lib/ so they can be tested on their own
 . (Join-Path $PSScriptRoot 'lib/boot-probe.ps1')
 . (Join-Path $PSScriptRoot 'lib/lock.ps1')
+. (Join-Path $PSScriptRoot 'lib/selection.ps1')
 
 function Resolve-DshCli([string]$explicit) {
   if ($explicit) {
@@ -67,14 +68,9 @@ $optNames = @($optAll | ForEach-Object { [string]$_.name })
 # optional extras are opt-in one name at a time: -IncludeOptional takes all of
 # them, -OptionalName takes the ones named. Everything else stays out of scope,
 # so installing purge does not force boot-suite in just to pass verification.
-$optSel = @()
-if ($IncludeOptional) { $optSel = $optAll }
-if ($OptionalName.Count) {
-  $known = @($optAll | ForEach-Object { [string]$_.name })
-  $unknown = @($OptionalName | Where-Object { $known -notcontains $_ })
-  if ($unknown.Count) { throw ('unknown optional package(s): ' + ($unknown -join ', ') + '   known: ' + ($known -join ', ')) }
-  $optSel = @($optAll | Where-Object { $OptionalName -contains [string]$_.name })
-}
+# -OptionalName overrides -IncludeOptional (not merged): naming one optional
+# package must not silently pull in the other.
+$optSel = @(Resolve-OptionalSelection -All $optAll -IncludeAll:$IncludeOptional -Names $OptionalName)
 $expectPkgs = @($core)
 foreach ($o in $optSel) { $ids += @($o.ids); $expectPkgs += [string]$o.name }
 $optLabel = if ($optSel.Count) { 'included: ' + (($optSel | ForEach-Object { $_.name }) -join ', ') } else { 'excluded' }
@@ -115,16 +111,10 @@ try {
   $listText = (& $dsh plugin --profile $Profile list 2>&1 | Out-String)
   $incompat = ([regex]::Matches($listText, 'incompatible with')).Count
 
-# every line is "├── name@version" (or "└──"); names can be scoped, so split at
-# the last @ instead of the first one.
-  $installed = [ordered]@{}
-  foreach ($line in ($listText -split "\r?\n")) {
-    if ($line -notmatch '^\s*[├└]──\s+(.+)$') { continue }
-    $body = $Matches[1].Trim()
-    $at = $body.LastIndexOf('@')
-    if ($at -le 0) { continue }
-    $installed[$body.Substring(0, $at)] = $body.Substring($at + 1).Trim()
-  }
+# every line is "├── name@version" (or "└──"); parsing lives in lib/selection.ps1
+  $installed = ConvertFrom-PluginList $listText
+  $listParseOk = ($installed.Count -gt 0)
+  if (-not $listParseOk) { Write-Warning 'plugin list produced zero packages (empty or unparseable output)' }
   $pkgCount = $installed.Count
   $missing = @($expectPkgs | Where-Object { -not $installed.Contains($_) })
   # a known optional package that was not selected is out of scope, not extra:
@@ -227,7 +217,7 @@ try {
   # counted in scope: an installed optional that nobody selected is not part of
   # this run's expected set, so it must not break the count either
   $inScope = $pkgCount - $outOfScope.Count
-  $installOk = ($missing.Count -eq 0) -and ($inScope -eq $expectPkgs.Count) -and ($drift.Count -eq 0) -and $lockOk
+  $installOk = $listParseOk -and ($missing.Count -eq 0) -and ($inScope -eq $expectPkgs.Count) -and ($drift.Count -eq 0) -and $lockOk
   $gateOk = ($incompat -eq 0)
   $mountOk = ($bad.Count -eq 0) -and $gateOk
   $ok = $installOk -and $mountOk

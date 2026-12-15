@@ -2,7 +2,7 @@
 
 插件装好之后，「设置」怎么一起复原。全部是**文本**（YAML / JSON），可以直接 diff、可以直接贴。
 
-> 换行符：本目录 6 个配置件中，5 个 `.yml`／`.json` 是宿主自己写出来的，保持 **LF**（`cordis.patch.plugins-only.yml` 是从全量摘出的同源快照，也保持 LF），与仓库里 Markdown、`.ps1` 的 CRLF 不同。这是有意为之，别做 EOL 转换，贴回 `<DSH_HOME>` 时也不用转。
+> 换行符：本目录共 7 个文件（6 个配置件＋1 个已验证基线），全部保持 **LF**。其中 5 个 `.yml`／`.json` 是宿主自己写出来的，`cordis.patch.plugins-only.yml` 是从全量摘出的同源快照，`install-snapshot.baseline.json` 是版本基线，与仓库里 Markdown、`.ps1` 的 CRLF 不同。这是有意为之，别做 EOL 转换，配置文件贴回 `<DSH_HOME>` 时也不用转。
 
 - 装什么、怎么装、怎么验 → [`../plugin-manifest/`](../plugin-manifest/README.md)
 - 每个插件的配置位置与前置细节、门禁与选型原理 → [`../docs/plugin-configs.md`](../docs/plugin-configs.md)
@@ -19,8 +19,9 @@
 | `billion-context.config.json` | `~\.config\billion-context\billion-context.json` | billion-context：`{"providers":{},"compress":{"maxContextLimit":"50%"},"dsh":{"contextTab":false}}`（压缩提醒阈值 `maxContextLimit: "50%"`、隐藏上下文标签页 `contextTab: false`） |
 | `cost-meter.config.json` | `%DSH_HOME%\storages\cost-meter\ledger.json` 的 **`config` 块** | 成本插件：人民币 ¥、`position: dock`、4 位小数、汇率自动、峰时 `[{1,4},{6,10}]` ＋ 节假日表、预算 `¥300/月`、`historyDays: 180`。**已剔除 `prices` 价格表**（插件内置且会自行同步） |
 | `whale-widget.json` | `%DSH_HOME%\.dshw-size.json`（原件名就叫 `.dshw-size.json`） | 鲸鱼挂件：`scale 1`、音效开／音量 0.4／音效组 duck、`usageMode: ledger`、气泡与按下动效开、回合成本提示、滚动间隔 10px、菜单按钮隐藏 |
+| `install-snapshot.baseline.json` | 不落到 `<DSH_HOME>`；作为 `plugin-manifest/install.ps1` / `verify.ps1` 的 `-LockFile` 输入 | **已验证版本组**：2026-12-15 在 DSH 0.2.2-rc.5 桌面 profile 上实测的 19 核心＋2 可选的精确版本；`optionalPackages` 另列可选件。它不是设置快照，默认安装仍是 latest |
 
-> `cost-meter` 那份**不是独立配置文件**：设置写在账本 `ledger.json` 的 `config` 键里，而那份账本同时含全部用量与金额（本机约 2.0 MB）。只抄 `config` 里你认的键，**不要整份覆盖**。文件里的 `_说明` / `_来源` 是给人看的，拷的时候忽略。
+> `cost-meter` 那份**不是独立配置文件**：设置写在账本 `ledger.json` 的 `config` 键里，而那份账本同时含全部用量与金额（本机约 3.2 MB）。只抄 `config` 里你认的键，**不要整份覆盖**。文件里的 `_说明` / `_来源` 是给人看的，拷的时候忽略。
 
 ## 三条路线
 
@@ -28,7 +29,7 @@
 | --- | --- | --- |
 | **A** | 整份 `cordis.patch.yml`（29 条） | 宿主版本相同，且要连界面（字号／主题／会话显示）、默认模型与推理档位、权限预设、语音转文字一起复原 |
 | **B** | `cordis.patch.plugins-only.yml`（14 条／13 个 id） | **推荐**。只碰插件相关条目，宿主自带设置保持新机器默认 |
-| **C** | 只搬四个插件配置文件（第 2 节后四行） | 最保守；插件行为默认，只恢复那几个插件的偏好 |
+| **C** | 只搬四个插件自有配置文件（`status-rotator.config.json`／`billion-context.config.json`／`cost-meter.config.json`／`whale-widget.json`；`cordis.patch*` 不算在内） | 最保守；插件行为默认，只恢复那几个插件的偏好 |
 
 B ＋ C 是最常见的组合。
 

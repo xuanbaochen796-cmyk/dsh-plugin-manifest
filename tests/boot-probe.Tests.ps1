@@ -1,5 +1,6 @@
 # boot-probe.Tests.ps1 - fail-closed tests for Get-BootProbeReport
 # run: pwsh -NoProfile -File tests/boot-probe.Tests.ps1     (exit 0 = all pass)
+param([switch]$InjectFailure)
 $ErrorActionPreference = 'Stop'
 . (Join-Path (Split-Path $PSScriptRoot -Parent) 'plugin-manifest/lib/boot-probe.ps1')
 
@@ -68,11 +69,6 @@ $healthy = Get-BootProbeReport -State 'ready' -LogText $readyLog
 $quietOk = [bool](($healthy.FailLines.Count -eq 0) -and ($healthy.BundleResolve -eq 0))
 Check 'ready: quiet report, bundle counter zero' ([pscustomobject]@{ Passed = $quietOk }) $true
 
-Write-Host ''
-if ($script:fail) {
-  Write-Host ('RESULT: FAIL ({0} case(s))' -f $script:fail)
-  exit 1
-}
 # 13. a non-activating entry that reports a plain Error (host config drift, not an
 #     import crash) must still surface its line
 $errLog = $readyLog + "`ndsh: warning: 1 entry did not activate`nllm-deepseek-account (@deepseek-ai/dsh-llm-deepseek-account): Error: models is no longer configurable"
@@ -89,8 +85,26 @@ Check 'ready but http check failed' (Get-BootProbeReport -State 'ready' -LogText
 # 16. ready + alive + port answers
 Check 'ready + alive + http ok' (Get-BootProbeReport -State 'ready' -LogText $readyLog -PostReady 'alive' -Http 'ok') $true
 
-# 17. an unchecked http layer is not a failure, but it must not claim success either
-Check 'ready + alive + http skipped' (Get-BootProbeReport -State 'ready' -LogText $readyLog -PostReady 'alive' -Http 'skipped') $true
+# 17. ready + alive but the http layer was never checked must fail closed
+Check 'ready + alive + http skipped' (Get-BootProbeReport -State 'ready' -LogText $readyLog -PostReady 'alive' -Http 'skipped') $false
 
-Write-Host 'RESULT: OK (20 assertions)'
+# 18. regression: a failure raised in the late section must still exit 1.
+#     The old script placed the gate before cases 13-17, so late failures exited 0.
+if ($InjectFailure) {
+  $script:fail++
+  Write-Host '  INJECT  forced late failure'
+} else {
+  $pwshExe = (Get-Process -Id $PID).Path
+  $childOut = (& $pwshExe -NoProfile -File $PSCommandPath -InjectFailure 2>&1 | Out-String)
+  $childExit = $LASTEXITCODE
+  $selfTestOk = ($childExit -eq 1) -and ($childOut -match 'RESULT: FAIL')
+  Check 'late failure exits 1 with RESULT: FAIL' ([pscustomobject]@{ Passed = $selfTestOk; Problems = @('child run did not exit 1 with RESULT: FAIL') }) $true
+}
+
+Write-Host ''
+if ($script:fail) {
+  Write-Host ('RESULT: FAIL ({0} case(s))' -f $script:fail)
+  exit 1
+}
+Write-Host 'RESULT: OK (21 assertions)'
 exit 0

@@ -41,7 +41,12 @@ function Get-BootProbeReport {
   # before the probe looks again, and that used to pass on the marker alone
   if ($st -eq 'ready') {
     if ($PostReady -eq 'exited') { $problems += 'the host exited inside the stability window after it reported ready' }
-    if ($Http -like 'fail*') { $problems += ('http health check failed: ' + ($Http -replace '^fail:\s*', '')) }
+    if ($Http -like 'fail*') {
+      $problems += ('http health check failed: ' + ($Http -replace '^fail:\s*', ''))
+    } elseif ($PostReady -eq 'alive' -and $Http -ne 'ok') {
+      $raw = if ($Http) { $Http } else { '<empty>' }
+      $problems += ('http health check did not run after ready (result: ' + $raw + ')')
+    }
   }
 
   # 2. an empty or unreadable log proves nothing

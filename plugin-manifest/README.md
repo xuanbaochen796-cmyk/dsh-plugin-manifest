@@ -9,9 +9,9 @@
 
 | 文件 | 角色 | 说明 |
 | --- | --- | --- |
-| `plugins.json` | 事实层 | 19 个包 → 挂载 id → 用途 → 上游；附 31 个挂载 id 平铺清单、2 个可选件（`optional[]`）、7 个宿主自带 bundle（不要装）、4 个已淘汰插件 |
+| `plugins.json` | 事实层 | 19 个包 → 挂载 id → 用途 → 上游 → 权限元数据（`permissions[]`、`permissionAudit`）；附 31 个挂载 id 平铺清单、2 个可选件（`optional[]`）、7 个宿主自带 bundle（不要装）、4 个已淘汰插件 |
 | `install.ps1` | 执行层 | 先校宿主版本与锁文件，再做回退点，然后逐条 `dsh plugin add`（默认只写包名，`-LockFile` 时写 `包名@版本`）；单条失败不中断 |
-| `verify.ps1` | 验证层 | 读 `plugins.json`，按**包名与版本**核对 `dsh plugin list`（缺失／多余／drift 分别报），再用 `--dump-config` 对 31 个挂载 id 逐个**精确计数**；可选件用 `-IncludeOptional`（全选）或 `-OptionalName`（逐个）；`-LockFile` 只按核心 19 包判锁，未点名的可选件既不要求入锁也不算多余；桌面版用孪生 profile；`-BootProbe` 真启动一次核 `did not activate`，并在 `ready` 后查进程存活与 `dsh web: http` 可达 |
+| `verify.ps1` | 验证层 | 读 `plugins.json`，按**包名与版本**核对 `dsh plugin list`（缺失／多余／drift 分别报；解析出 0 个包或空输出判 FAIL），再用 `--dump-config` 对 31 个挂载 id 逐个**精确计数**；可选件用 `-IncludeOptional`（全选）或 `-OptionalName`（逐个，覆盖 `-IncludeOptional`，未知名称报错）；`-LockFile` 只按核心 19 包判锁，未点名的可选件既不要求入锁也不算多余；桌面版用孪生 profile；`-BootProbe` 真启动一次核 `did not activate`，并在 `ready` 后查进程存活与 `dsh web: http` 可达（取不到即 FAIL） |
 
 ## 安装
 
@@ -32,16 +32,16 @@ pwsh -NoProfile -File .\install.ps1 -Profile <P>
 | `-Registry` | `https://registry.npmmirror.com/` | 传 `''` 用官方 npm 源 |
 | ~~`-PurgeTarball`~~ | — | 已移除：`dsh-purge-community` 改为可选件，见下一节 |
 | `-BackupRoot` | profile 上级目录 | 回退点放在哪 |
-| `-LockFile` | 空 | 锁定安装：读一份版本快照（本脚本写出的 `install-snapshot.json`，或 `{ "packages": { "包名": "版本" } }`），按 `包名@版本` 安装。**必须覆盖全部 19 个核心包**：缺项、空版本、重复项都会在动手前列出并中止；`optional[]` 里的可选件可以写进锁（不算多余），不写也不报错 |
+| `-LockFile` | 空 | 锁定安装：读一份版本快照（本脚本写出的 `install-snapshot.json`，或 `{ "packages": { "包名": "版本" } }`），按 `包名@版本` 安装。**必须覆盖全部 19 个核心包**：缺项、空版本、重复项都会在动手前列出并中止；`optional[]` 里的可选件可以写进锁（不算多余），不写也不报错。可直接用 `../configs/install-snapshot.baseline.json`（2026-12-15 在宿主 0.2.2-rc.5 上验证的版本组） |
 | `-AllowIncompatibleHost` | 关 | 已知不兼容的宿主（如 0.2.3-alpha.4）默认拒绝安装；确要试才加这个开关 |
 | `-SnapshotPath` | 回退点目录下的 `install-snapshot.json` | 装完把**实际装上的版本**写成快照；传 `''` 等同没传，会回退到默认路径 |
 | `-NoSnapshot` | 关 | 不写版本快照（版本自己管时用） |
 
 脚本行为：
 
-1. **先校宿主版本**：`lib/host-compat.ps1` 把版本分成 `verified`（0.2.2-rc.5）、`incompatible`（0.2.3-alpha.4：better-sidebar 无法 import、dsh-ops 被 engines 拦）、`untested`。`incompatible` 直接抛错，除非加 `-AllowIncompatibleHost`；`untested` 打警告继续。
+1. **先校宿主版本**：`lib/host-compat.ps1` 的 `Get-DshVersionToken` 先从 `dsh --version` 输出里严格提取版本 token（解析不出按空串处理，不会把整段横幅当版本号），再分成 `verified`（0.2.2-rc.5）、`incompatible`（0.2.3-alpha.4：better-sidebar 无法 import、dsh-ops 被 engines 拦）、`untested`。`incompatible` 直接抛错，除非加 `-AllowIncompatibleHost`；`untested` 打警告继续。
 2. **再校锁文件**（`-LockFile`）：`lib/lock.ps1` 检查缺项、多余项、空版本与重复项，任何一条都逐行列出并以 exit 1 结束——**不退回 latest**，也不建回退点。
-3. 做回退点 `backup-<profile>-<yyyyMMdd-HHmmss>`，复制 `package.json`、`pnpm-lock.yaml`、`pnpm-workspace.yaml`、`cordis.patch.yml`、`cordis.yml`。
+3. 做回退点 `backup-<profile>-<yyyyMMdd-HHmmss>`，复制 `package.json`、`pnpm-lock.yaml`、`pnpm-workspace.yaml`、`cordis.patch.yml`、`cordis.yml`。这只是**配置文件**回退点，不等于完整回滚：不会自动卸载插件，也不包含 pnpm 依赖目录的内容。
 4. 逐条 `& $DshCli plugin --profile <P> add <包名|包名@版本> [--registry ...]`；`$LASTEXITCODE -ne 0` 记入 `$failed` 并继续下一条。
 5. 装完写版本快照（默认落在本次回退点目录里；`-NoSnapshot` 关闭，`-SnapshotPath` 改路径）：`profile`／`mode`／`registry`／`dshVersion`／`hostCompat`／`lockFile`／`locksTransitiveDependencies: false`／`generatedAt`／`packages[{ name, version, installed }]`。下次换机复现时把它交给 `-LockFile` 就是同一套版本。
 6. 锁定模式装完逐条比对实际版本，不一致打 `version drift` 并 `exit 2`；有包安装失败 `exit 1`；末尾汇总并打印 next steps。
@@ -49,6 +49,8 @@ pwsh -NoProfile -File .\install.ps1 -Profile <P>
 > 快照是「记录」，不是「可重建保证」：插件版本会下架、依赖会被上游重算，`-LockFile` 只是把漂移暴露出来，不保证装得上。
 
 > `add` 一条会顺带重算整棵依赖，可能连带升级别的插件——所以**要么一次全量装完，要么先备份**。
+>
+> **已验证版本组**：[`../configs/install-snapshot.baseline.json`](../configs/install-snapshot.baseline.json) 记录 2026-12-15 在 DSH 0.2.2-rc.5 的桌面 profile 上通过 `verify.ps1 -Profile desktop -TwinProfile -IncludeOptional -BootProbe` 的 19 核心 + 2 可选版本。默认安装仍是 latest；显式传 `-LockFile` 才钉版本。“已验证”只指这一组宿主×插件版本，不是所有版本组合的兼容承诺；锁只覆盖直接依赖，也不是完整可复现环境。
 
 ## 可选件
 
@@ -57,7 +59,7 @@ pwsh -NoProfile -File .\install.ps1 -Profile <P>
 - **低风险 · `dsh-boot-suite`**（`risk: low`）：只做开机动画，不改宿主文件；但源码未审计，运行时行为未实测。安装走 [`../optional/boot-suite/install.ps1`](../optional/boot-suite/install.ps1)，无需接受风险开关。
 - **有风险 · `dsh-purge-community`**（`risk: high`）：改宿主指令层与宿主文件、不在 npm、宿主升级后要重装，法律与安装风险、声明见 [`../optional/purge/README.md`](../optional/purge/README.md)。安装走 `../optional/purge/install.ps1 -IAcceptRisk`（不带这个开关只打印风险摘要并 exit 2）。
 
-装了可选件之后跑验收：`-IncludeOptional` 全选（按 `optional[]` 条数加期望值），或 `-OptionalName dsh-boot-suite` 只算点名的那几个——装 purge 不必被迫连 boot-suite 一起装。
+装了可选件之后跑验收：`-IncludeOptional` 全选（按 `optional[]` 条数加期望值），或 `-OptionalName dsh-boot-suite` 只算点名的那几个——装 purge 不必被迫连 boot-suite 一起装。`-OptionalName` **覆盖** `-IncludeOptional`：两个都给时只算点名的；未知可选包名直接抛错退出。
 
 ## 验收
 
@@ -74,12 +76,12 @@ pwsh -NoProfile -File .\verify.ps1 -Profile <P>
 
 | 行 | 判据 |
 | --- | --- |
-| `install` | 按名核对：19 个核心包都在、无多余包；`-IncludeOptional` 时 21、`-OptionalName` 时按点名加。装了但没点名的可选件算「范围外」，只打一行 `note`，不判 FAIL。给了 `-LockFile` 时还要求核心包版本一致，未入锁的可选件只打软警告 |
+| `install` | 按名核对：19 个核心包都在、无多余包；`-IncludeOptional` 时 21、`-OptionalName` 时按点名加（覆盖 `-IncludeOptional`）。装了但没点名的可选件算「范围外」，只打一行 `note`，不判 FAIL。`dsh plugin list` 解析出 0 个包或空输出直接判 FAIL；给了 `-LockFile` 时还要求核心包版本一致，未入锁的可选件只打软警告 |
 | `mount` | 31 个 `mountIds` 在 dump 里**各恰好 1 行**（`-IncludeOptional` 时再加 6 条）；`dsh plugin list` 无 `incompatible with` |
-| `boot` | `-BootProbe` 时：状态必须 `ready`、日志里有 `dsh web: http`、`ready` 之后 3 秒进程仍存活、`dsh web: http` 能取到且 5 秒内返回、`did not activate` 为 0、`failed to import` 为 0、无法解析的 profile bundle 为 0 |
+| `boot` | `-BootProbe` 时：状态必须 `ready`、日志里有 `dsh web: http`、`ready` 之后 3 秒进程仍存活、`dsh web: http` 能取到且 5 秒内返回、`did not activate` 为 0、`failed to import` 为 0、无法解析的 profile bundle 为 0；`ready` 却没实际观测到 HTTP 健康（含日志里没有 URL）判 FAIL，仅未传 `-BootProbe` 时才是 skipped |
 | `overall` | 上面全 OK（未跑探针时不含 `boot`） |
 
-**`boot` 是失败关闭的**：判定逻辑抽在 `lib/boot-probe.ps1` 的 `Get-BootProbeReport` 里，输入只有「状态」和「日志文本」，输出 `Passed`／`Problems`／`FailLines`。未知状态、空日志、超时、进程提前退出、日志里没有 `dsh web: http`、任何 `failed to import`、任何 `cannot resolve profile bundle`——一律算失败，不会因为「`did not activate` 是 0」就放过。没到 `ready` 时它会把日志最后几行以 `log tail:` 打出来；没激活的条目会把那行 `Error:` 原文打出来（否则只看到「1 条没激活」等于什么都没说）。超时由 `-BootTimeout`（默认 120 秒）控制。
+**`boot` 是失败关闭的**：判定逻辑抽在 `lib/boot-probe.ps1` 的 `Get-BootProbeReport` 里，输入只有「状态」和「日志文本」，输出 `Passed`／`Problems`／`FailLines`。未知状态、空日志、超时、进程提前退出、日志里没有 `dsh web: http`、任何 `failed to import`、任何 `cannot resolve profile bundle`——一律算失败，不会因为「`did not activate` 是 0」就放过。探针实际运行后若 `ready` 但 HTTP 健康检查未得到 `ok`（日志没有 URL，或请求失败／超时），同样记失败；只有 `-BootProbe` 未启用时才把 `boot` 记成 skipped。没到 `ready` 时它会把日志最后几行以 `log tail:` 打出来；没激活的条目会把那行 `Error:` 原文打出来（否则只看到「1 条没激活」等于什么都没说）。超时由 `-BootTimeout`（默认 120 秒）控制。
 
 **探针启动的是谁**：带 `-TwinProfile` 时启动孪生 profile（`<profile>-verify`），因为桌面版 profile 由 Electron 独占，CLI 直接启动会 `error: profile "desktop" is managed exclusively by the Electron application`——那不是插件问题，是宿主的所有权检查。孪生 profile 与真 profile 共用 `node_modules`（junction），所以 import 结果等价；它的插件数据目录是独立的，宿主会往那里写一次。
 
@@ -101,11 +103,14 @@ pwsh -NoProfile -File .\verify.ps1 -Profile <P>
 | `baseline` | 实测基线：`dshVersion`／`host`／`shell`／`profile`／`measuredAt` |
 | `counts` | `packages` 19、`mountIds` 31、`enabled` 29、`disabled` 2 |
 | `versionPolicy` | 版本策略原文（不锁版本） |
-| `packages[]` | 每项 `{ i, name, ids[], purpose, source, note? }` |
+| `packages[]` | 每项 `{ i, name, ids[], purpose, source, note?, permissions }`；`permissions` 见下 |
 | `mountIds[]` | 31 个挂载 id 平铺，`verify.ps1` 直接读 |
 | `optional[]` | 可选件（当前 2 个：`dsh-boot-suite` `risk: low`、`dsh-purge-community` `risk: high`），默认不参与校验，`-IncludeOptional`（全选）或 `-OptionalName`（逐个）才读 |
 | `bundledNotToAdd[]` | 宿主自带 bundle，装了会打架 |
 | `retired[]` | 已淘汰，只在历史里留名 |
+| `permissionAudit` | 权限元数据的扫描方法、五类标签释义与限制说明（2026-12-15 静态源码扫描） |
+
+`packages[].permissions = { fs[], net[], exec[], credentials[], modifiesHost, evidence }`：`fs` 取 `workspace`／`dsh-home`／`home`／`temp`／`none`，`net` 取 `outbound`／`loopback`／`none`，`exec` 取 `process-spawn`／`shell`／`none`，`credentials` 取 `host-llm`／`host-store`／`plugin-config`／`env`／`credential-files`／`none`，`modifiesHost` 为布尔。标签是静态扫描得到的直接调用面，**不是运行期沙箱结果**；经 shell、桌面控制工具、第三方依赖或原生代码获得的间接能力可能超出这些标签。
 
 ## 自检（不需要宿主）
 
@@ -114,11 +119,11 @@ pwsh -NoProfile -File ..\tests\manifest.Tests.ps1      # 清单不变量 + 绝�
 pwsh -NoProfile -File ..\tests\boot-probe.Tests.ps1    # 探针判定矩阵（ready/timeout/exited/空日志/…）
 ```
 
-改 `verify.ps1` 的判定规则必须同步 `boot-probe.Tests.ps1`；改 `plugins.json` 或 `install.ps1` 的包列表必须跑 `manifest.Tests.ps1`。CI（`.github/workflows/ci.yml`）跑的就是这两条加全量语法检查——**它不能替代真机 `-BootProbe`**。
+改 `verify.ps1` 的判定规则必须同步 `boot-probe.Tests.ps1`；改 `plugins.json` 或 `install.ps1` 的包列表必须跑 `manifest.Tests.ps1`。`manifest.Tests.ps1` 还检查选择器／版本解析、权限字段与已验证基线、README 与 `插件名单.md` 的顺序一致性。CI（`.github/workflows/ci.yml`）跑这两套测试、全量语法、JSON 解析、EOL 检查与 tag／CHANGELOG 对应检查——**它不能替代真机 `-BootProbe`**。
 
 ## 维护
 
-- **增删插件**：改 `plugins.json` 的 `packages` / `mountIds` / `counts`，**同时**改 `install.ps1` 里的包列表——包名目前是第二份硬编码，脚本不读 JSON；两份不一致就会出现「装的和验的不是一套」。
+- **增删插件**：改 `plugins.json` 的 `packages` / `mountIds` / `counts`，**同时**改 `install.ps1` 里的包列表——包名目前是第二份硬编码，脚本不读 JSON；两份不一致就会出现「装的和验的不是一套」。新包还要补 `permissions` 与 `evidence`（并更新 `permissionAudit.method` 的扫描日期），跑 `manifest.Tests.ps1` 验证字段完整。
 - **改完必跑** `verify.ps1`；`mountIds` 少写一个就等于少验一个。
 - 宿主大版本升级后重跑一次：门禁判定会变，新宿主可能接受或拒绝不同的插件版本。
 
@@ -128,3 +133,4 @@ pwsh -NoProfile -File ..\tests\boot-probe.Tests.ps1    # 探针判定矩阵（re
 - 桌面版的 CLI 必须是**与宿主同版本**的那一份；残留旧版本目录会产生假告警。
 - `dsh plugin list` 报的版本可能比 `node_modules` 里的旧（实测 billion-context：list 0.1.218 / 目录 0.1.219）。锁文件按 `list` 的输出生成才不会假报 `version drift`；要确认真实版本看 `node_modules/<包>/package.json`。
 - 第 9 条 `dsh-univer-office` 需要真 Chrome/Chromium；可选件 `dsh-purge-community` 不在 npm，见 `../optional/purge/`；`dsh-boot-suite` 在 npm，但要开机动画才装，见 `../optional/boot-suite/`。
+- `permissions` 来自 2026-12-15 的静态源码扫描，未覆盖运行期动态行为，也不是安全审计；版本升级后应重新核对。安装前的 5 文件备份只是配置回退点，不是完整回滚。

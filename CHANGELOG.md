@@ -2,6 +2,26 @@
 
 格式：`## vX.Y.Z — YYYY-MM-DD` + 变更；版本号跟 git tag 对齐，未发布内容记在 `## Unreleased`。**每节标题下一行必须写 `tested-with: DSH <版本>`**（可多值），规则见 `CONTRIBUTING.md` §6。
 
+## Unreleased
+tested-with: DSH 0.2.2-rc.5
+
+### 校验与脚本
+
+- `verify.ps1`：`-OptionalName` 现在**覆盖** `-IncludeOptional`（不再取并集），未知可选包名直接报错；`dsh plugin list` 解析出 0 个包或空输出时 `install` 判 FAIL，不再静默放过；可选件选择与列表解析抽到 `plugin-manifest/lib/selection.ps1` 以便单测。
+- `lib/boot-probe.ps1`：`ready` 之后若 HTTP 健康检查未取得 `ok`（日志没有该行，或请求失败/超时）记失败；`tests/boot-probe.Tests.ps1` 把结尾判定移到全部用例之后，并新增 `-InjectFailure` 自测确认后段失败仍会 `RESULT: FAIL` 且 exit 1。
+- `install.ps1`：宿主版本用 `Get-DshVersionToken` 严格从 `dsh --version` 输出提取 SemVer token，提取不到按空串处理（进入 untested），避免把整段横幅当版本号。
+
+### 权限元数据与已验证基线
+
+- `plugin-manifest/plugins.json`：19 个核心包补充 `permissions`（`fs` / `net` / `exec` / `credentials` / `modifiesHost` / `evidence`），顶层新增 `permissionAudit` 说明扫描方法、标签与限制。来源为 2026-12-15 对已安装运行文件的静态源码扫描，非运行期沙箱结论。
+- 新增 `configs/install-snapshot.baseline.json`：2026-12-15 在宿主 DSH 0.2.2-rc.5 桌面 profile 实测通过的版本组（19 核心＋2 可选），可直接作为 `-LockFile`；默认安装仍为 latest。
+
+### 文档与自检
+
+- `README.md`、`plugin-manifest/README.md`、`configs/README.md`：同步 `-OptionalName` 覆盖语义、零包解析与 HTTP 未测即失败、可作锁文件的基线、权限元数据口径；“已验证”限定为该宿主×插件版本组，安装前的 5 文件备份只是配置回退点、不是完整回滚；INV-8 明确 LF 例外清单。
+- `docs/plugins.md` 的 copylee-computer-use 配置示例改为 `workMode: efficient`；`optional/purge/install.ps1` 注释中的核心包数 20→19。
+- `tests/manifest.Tests.ps1` 增补选择器、版本 token、权限字段、基线文件、README 与 `插件名单.md` 顺序一致性断言；CI 增补行尾检查与 tag／CHANGELOG 对应检查。
+
 ## v2.2.2 — 2026-12-14
 tested-with: DSH 0.2.2-rc.5
 
