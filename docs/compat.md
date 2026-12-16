@@ -1,7 +1,9 @@
 # 版本兼容性审查 · 20 个核心插件 × DSH 宿主
 
 > **历史基线**：本页写于 2026-12-06，当时核心清单是 **20 包／32 挂载 id**（`dsh-boot-suite` 还在核心）。
-> 2026-12-07 起核心为 **19 包／31 id**，boot-suite 改为低风险可选件（源码未审计）；本页数字按当时实测保留，不改写。
+> 2026-12-07 起核心为 **19 包／31 id**，boot-suite 改为低风险可选件（源码未审计）；该口径沿用至 2026-12-15。本页 0.2.x 数字按当时实测保留，不改写；2026-12-16 的更新见下。
+>
+> **2026-12-16 追加**：在独立测试 profile `0.3.0-rc.2` 上，先按当时清单默认安装 19 包（含 `@copylee/dsh-computer-use`）／31 id，BootProbe OK；再加 `dsh-boot-suite`、`dsh-purge-community` 两个可选件后全量 21 包／37 id，`-IncludeOptional -BootProbe` 仍 OK。之后 `@copylee/dsh-computer-use` 移入可选件：现行归类为核心 18 包／30 id、可选 3 条／7 id，已验证的是同一组 21 包；归类后未单独重装或重跑纯核心 18 包。`0.3.0-rc.3` 同日实测不兼容并已回退，见下表。下方 0.2.x 矩阵按当时实测保留。
 
 > 审查日期 **2026-12-06**｜对象＝[`plugin-manifest/plugins.json`](../plugin-manifest/plugins.json) 里的 20 个核心包｜可选件 `dsh-purge-community` 不在本次审查范围（见 [`optional/purge/README.md`](../optional/purge/README.md)）。
 > 依据＝两次真机实测（0.2.2-rc.5 与 0.2.3-alpha.4）＋ 各包 manifest 的 `engines.dsh` ＋ 宿主 npm 包 `exports` 键对比。
@@ -12,9 +14,11 @@
 
 | 宿主版本 | 安装 | 挂载 id | 运行期加载 | 结论 |
 |---|---|---|---|---|
-| **0.2.2-rc.5** | 20 / 20 一次过 | 32 / 32 | `activation : 0` | 本仓当前基线，全部可用 |
+| **0.2.2-rc.5** | 20 / 20 一次过 | 32 / 32 | `activation : 0` | 当时基线（2026-12-06），全部可用 |
 | **0.2.3-alpha.4** | 19 装上 ＋ 1 被门禁（`dsh-ops`） | 32 / 32（豁免后） | `activation : 1`（`dsh-better-sidebar`） | 单点破坏：一个要豁免、一个运行期崩 |
-| 0.3.x、0.2.1 及更早 | — | — | — | 未测，勿假设可用 |
+| **0.3.0-rc.2** | 先默认 19 / 19（当时核心含 copylee），加 2 个可选件后全量 21 / 21（现行归类：核心 18 + 可选 3） | 先 31 / 31，全量 37 / 37（现行归类：核心 30 + 可选 7） | 通过（2026-12-16 实测；BootProbe ready，全量 5 条旧 redteam-* patch 警告不阻断） | 已列为 verified；未单独重跑纯核心 18 包 |
+| **0.3.0-rc.3** | 门禁会拦：`dsh-ops@0.5.8` 的 `engines.dsh` 不含 rc.3 | — | 运行 rc.3 时 profile hoist `schemastery@3.18.5`，低于 better-sidebar@0.35.1／univer-office@0.8.0／rewind-plugin@0.28.0 的 `>=3.20` 要求 | **不兼容，2026-12-16 已回退 rc.2**；等上游适配，勿用 `-AllowIncompatibleHost` 硬升 |
+| 0.3.x 其他版本、0.2.1 及更早 | — | — | — | 未测，勿假设可用 |
 
 一句话：**0.2.3-alpha.4 相对 0.2.2-rc.5 只删了五处 host subpath export（`dsh-session/surface`、`dsh-session/fork`、`dsh-session/locale/*.json`、`dsh-llm/brand`、`dsh-tools/presentation`）**，20 个包里只有 `dsh-better-sidebar` 真踩中；`dsh-ops` 是被版本门禁拦下，不是崩溃。
 
@@ -78,7 +82,7 @@ plugin-manifest/verify.ps1 -Profile 0.2.3-alpha.4 -DshCli <同一 dsh.cmd> -Boot
 
 **⑤ 收尾**：2026-12-06 **22:14** 清理该实例（`versions\0.2.3-alpha.4` 共 32,238 文件 / 510,397,646 B；`.backup-…-215136` 4 文件 / 565 B）。backup 进了回收站，实例目录被系统静默永久删除——细节见工作区 `log/2026-12/12-06.md`。
 
-### 1.2 · 2026-12-06 22:42 · 宿主 0.2.2-rc.5（启动器安装版，当前基线）
+### 1.2 · 2026-12-06 22:42 · 宿主 0.2.2-rc.5（启动器安装版，当时基线）
 
 | 项 | 值 |
 |---|---|
@@ -185,7 +189,7 @@ import { foldSurface, isSurfaceEligibleType } from "@deepseek-ai/dsh-session/sur
 ## 5 · 升级宿主 checklist（八步）
 
 1. **别原地升级**：新宿主建新 profile（`dsh --profile <new> …`），旧 profile 留着当回退。
-2. 记下旧 profile 的 `package.json` 依赖范围（19 条核心 ＋ 可选件）——这是可回放的直接依赖快照（间接依赖不锁），`plugins.json` 本身故意不锁版本。
+2. 记下旧 profile 的 `package.json` 全部直接依赖范围（包括当时已装的可选件）——这是可回放的直接依赖快照（间接依赖不锁），`plugins.json` 本身故意不锁版本。
 3. `plugin-manifest/install.ps1 -Profile <new> -DshCli <新 dsh.cmd>` —— 看 `failed` 是 0 还是 N。
 4. 有 `incompatible with` 的：先查 npm 有没有新版；没有再判断能否 `allow-version`（§6），并在 log 里写明豁免理由。
 5. `verify.ps1 -Profile <new> -DshCli <新 dsh.cmd>` —— 静态四条。
@@ -221,11 +225,11 @@ plugin-manifest/verify.ps1 -Profile <profile> -DshCli '<...>\dsh.cmd' -BootProbe
 
 ## 7 · 已知缺口
 
-- 只测了 **0.2.2-rc.5 与 0.2.3-alpha.4** 两代；0.3.x、0.2.1 及更早未测，本矩阵不覆盖。
+- 0.2.x 矩阵只测了 **0.2.2-rc.5 与 0.2.3-alpha.4**；2026-12-16 追加了 0.3.0-rc.2 两阶段安装的 BootProbe 实测，并记录 0.3.0-rc.3 不兼容（见顶部与矩阵）；其余 0.3.x、0.2.1 及更早未测。
 - `dsh-better-sidebar` 在 alpha.4 上确定不可用（0.33.0 与 0.34.0-alpha.3 均同）；等上游适配 `dsh-session` 新 API。
 - `dsh-ops` 的 `engines.dsh` 上限写死到 `0.2.3-alpha.2`，之后每个 0.2.3 预发布版都需要 `allow-version`，直到作者放宽。
 - 审查只覆盖 **subpath import 与 engines 声明**；未覆盖运行期 API 行为差异（返回值结构、事件名、注册流程变化）——这类只能靠真机点验。
-- 可选件 `dsh-purge-community` 未纳入本次审查（它直接改宿主指令层，版本耦合更紧，见 `optional/purge/README.md`）。
+- 可选件 `dsh-purge-community` 未纳入本次审查（它直接改宿主指令层，版本耦合更紧，见 `optional/purge/README.md`）；`@copylee/dsh-computer-use` 于 2026-12-16 移入可选件，见 `optional/computer-use/README.md` 与安全审查记录。
 
 ---
 

@@ -1,6 +1,6 @@
 # 插件详解
 
-核心 19 个包、31 个挂载 id（另 2 个可选件，见文末可选件一节）。逐条给出：挂载 id（**验收时要比对的字符串**）、用途、上游、以及换机器时容易踩的点。
+核心 18 个包、30 个挂载 id（另 3 个可选件，见文末可选件一节）。逐条给出：挂载 id（**验收时要比对的字符串**）、用途、上游、以及换机器时容易踩的点。
 
 - 包名清单（纯文本、一行一个）见仓库根 [`插件名单.md`](../插件名单.md)。
 - 机器可读版本见 [`../plugin-manifest/plugins.json`](../plugin-manifest/plugins.json)；每个包的权限元数据（`packages[].permissions`，2026-12-15 静态源码扫描，非运行期沙箱结论）也在其中。
@@ -27,9 +27,8 @@
 | 15 | `dsh-rewind-plugin` | `dsh-rewind-plugin` | 工作流 |
 | 16 | `@changfenhuang/dsh-genui` | `genui` | 界面 |
 | 17 | `@michengai/dsh-skills-manager` | `skills-manager` | 管理 |
-| 18 | `@copylee/dsh-computer-use` | `copylee-computer-use` | 工具面 |
-| 19 | `dsh-unlag` | `dsh-unlag`、`hmr` | 界面 |
-> 两件已移出核心清单、改为**可选件**：`dsh-boot-suite`（低风险、源码未审计，见 [`optional/boot-suite/README.md`](../optional/boot-suite/README.md)）与 `dsh-purge-community`（有风险，见 [`optional/purge/README.md`](../optional/purge/README.md)）。下面的逐条说明保留作历史记录。
+| 18 | `dsh-unlag` | `dsh-unlag`、`hmr` | 界面 |
+> 当前可选件共三件（均不在核心清单）：`dsh-boot-suite`（2026-12-07 起，低风险）、`@copylee/dsh-computer-use`（2026-12-16 起，低风险；官方 0.3.0-rc.2 已内置电脑操控，第三方插件仅按需安装）与 `dsh-purge-community`（高风险），见文末可选件一节。
 
 ## 逐条
 
@@ -114,7 +113,7 @@
 - 挂载 id（11 条）：`mnemon-bundle`、`mnemon`、`mnemon-source-runtime`、`mnemon-source-documents`、`mnemon-source-memory-spaces`、`mnemon-source-skills`、`mnemon-strategy-default-three-tier`、`mnemon-strategy-general`、`mnemon-strategy-auto-capture`、`mnemon-strategy-light-context`、`mnemon-strategy-scoped`
 - 用途：运行时记忆／项目档案／记忆空间三层
 - 上游：npm；`github.com/omdsh-dev/dsh-mnemon`
-- 备注：`mnemon-strategy-general` 与 `mnemon-strategy-scoped` **默认停用**但仍留在树里（所以 31 个 id 里含这 2 个）；记忆内容属个人数据，换机器不要拷 DB
+- 备注：`mnemon-strategy-general` 与 `mnemon-strategy-scoped` **默认停用**但仍留在树里（所以 30 个 id 里含这 2 个）；记忆内容属个人数据，换机器不要拷 DB
 
 ### 13 · `@michengai/dsh-btw` — 一次性旁问
 
@@ -147,14 +146,7 @@
 - 用途：技能浏览与管理面板
 - 上游：npm；`github.com/MichengAI/dsh-skills-manager`
 
-### 18 · `@copylee/dsh-computer-use` — 电脑操作工具面
-
-- 挂载 id：`copylee-computer-use`
-- 用途：`computer` / `computer_batch` / `windows` / `ui_elements` / `show_user` / `clipboard` 工具
-- 上游：npm；`github.com/copylee711/dsh-computer-use`
-- 备注：Windows x64、需 Electron 宿主；常用配置 `accessMode: per-app`、`sessionMode: off`、`overlay: true`、`workMode: efficient`、`protectPasswords: true`
-
-### 19 · `dsh-unlag` — 桌面端刷新
+### 18 · `dsh-unlag` — 桌面端刷新
 
 - 挂载 id：`dsh-unlag`、`hmr`
 - 用途：桌面端刷新按钮
@@ -163,7 +155,7 @@
 
 ## 可选件（默认不装）
 
-可选件不进 `mountIds[]`、默认不装，按代价分两类。
+可选件不进 `mountIds[]`、默认不装，按代价分两类：低风险（`risk: low`，不改宿主指令层与宿主文件，但源码未审计）与高风险（`risk: high`，会改宿主指令层）。
 
 ### 低风险 · `dsh-boot-suite` — 开机动画
 
@@ -171,6 +163,13 @@
 - 用途：开机动画与启动模板（两幕动画、聊天背景、iframe 启动模板）
 - 上游：npm；`github.com/LeeRolling/dsh-boot-suite`
 - 备注：只在桌面 App 窗口显示；**不改任何宿主文件**，装不装只看观感；安装走 [`optional/boot-suite/install.ps1`](../optional/boot-suite/install.ps1)
+
+### 低风险 · `@copylee/dsh-computer-use` — 第三方电脑操控（可选）
+
+- 挂载 id：`copylee-computer-use`
+- 用途：`computer` / `computer_batch` / `windows` / `ui_elements` / `show_user` / `clipboard` 工具
+- 上游：npm；`github.com/copylee711/dsh-computer-use`
+- 备注：Windows x64、需 Electron 宿主。宿主 0.3.0-rc.2 起已内置官方电脑操控插件，本插件不再是核心必需，仅按需安装，且不要与官方插件在同一实例同时启用；不改宿主指令层与宿主文件，但桌面键鼠／窗口／剪贴板控制属于高权限能力（源码未审计）；常用配置 `accessMode: per-app`／`sessionMode: off`／`overlay: true`／`workMode: efficient`／`protectPasswords: true`（见 [`plugin-configs.md`](plugin-configs.md)）。安装走 [`optional/computer-use/install.ps1`](../optional/computer-use/install.ps1)
 
 ### 有风险 · `dsh-purge-community` — 提示词清洗与演练台
 

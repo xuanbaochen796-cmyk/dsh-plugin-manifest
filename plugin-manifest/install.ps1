@@ -1,10 +1,10 @@
-# install.ps1 - install the DSH third-party plugin set (19 packages)
+# install.ps1 - install the DSH third-party plugin set (18 packages)
 # default mode = latest compatible version (dynamic); pass -LockFile to pin the
 # exact versions recorded by an earlier run's install-snapshot.json. A lock file
 # must cover every core package: missing, extra, empty or duplicate entries abort
 # the run before anything is installed. The host version is gated the same way.
 # optional extras live in ../optional/ and are NOT part of this set:
-#   ../optional/boot-suite  (no risk, cosmetic)   ../optional/purge  (risky, needs -IAcceptRisk)
+#   ../optional/boot-suite  (no risk, cosmetic)   ../optional/computer-use  (optional desktop control)   ../optional/purge  (risky, needs -IAcceptRisk)
 # usage: pwsh -NoProfile -File install.ps1 -Profile desktop -DshCli '<path to dsh.cmd>'
 param(
   [string]$Profile = 'desktop',
@@ -47,7 +47,7 @@ function Resolve-DshCli([string]$explicit) {
 $dsh = Resolve-DshCli $DshCli
 
 # --- 0. host gate -----------------------------------------------------------
-# installing 19 packages onto a host where one of them cannot even import wastes
+# installing 18 packages onto a host where one of them cannot even import wastes
 # a backup and a full install run; refuse up front, and say what is known.
 $dshVer = ''
 try { $dshVer = Get-DshVersionToken ([string](& $dsh --version 2>$null | Out-String)) } catch { $dshVer = '' }
@@ -92,7 +92,6 @@ $pkgs = @(
   'dsh-rewind-plugin',
   '@changfenhuang/dsh-genui',
   '@michengai/dsh-skills-manager',
-  '@copylee/dsh-computer-use',
   'dsh-unlag'
 )
 
@@ -209,10 +208,10 @@ Write-Host ''
 Write-Host 'next steps'
 Write-Host '  1. restart the host: desktop app = quit and start the app again; web profile = restart dsh web'
 Write-Host '  2. dsh-univer-office: point it at a real Chrome (see README, section univer)'
-Write-Host '  3. run verify.ps1 (desktop app: add -TwinProfile and -BootProbe), expect 19 packages and 31 mount ids' 
-Write-Host '     optional extras installed? add -IncludeOptional (21 packages) or -OptionalName <pkg>' 
+Write-Host '  3. run verify.ps1 (desktop app: add -TwinProfile and -BootProbe), expect 18 packages and 30 mount ids'
+Write-Host '     optional extras installed? add -IncludeOptional (21 packages) or -OptionalName <pkg>'
 Write-Host '     pinned install? pass -LockFile <the lock file> to verify.ps1 to flag version drift'
-Write-Host '  4. optional extras are NOT installed here - see ../optional/README.md (boot-suite: low risk; purge: high risk)'
+Write-Host '  4. optional extras are NOT installed here - see ../optional/README.md (boot-suite: low risk; computer-use: optional; purge: high risk)'
 Write-Host '  5. reuse the snapshot next time: -LockFile <the install-snapshot.json printed above>'
 if ($failed.Count) { exit 1 }
 if ($mode -eq 'locked' -and $drift.Count) { exit 2 }

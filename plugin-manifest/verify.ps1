@@ -19,6 +19,12 @@ param(
 
 $ErrorActionPreference = 'Stop'
 
+# dsh writes UTF-8 (the box-drawing glyphs in `plugin list` are not ASCII), while
+# Windows PowerShell may decode native stdout with the legacy console code page
+# (936 on this host). Decode native output as UTF-8 so the list parser sees the tree.
+[Console]::OutputEncoding = [System.Text.UTF8Encoding]::new($false)
+$OutputEncoding = [System.Text.UTF8Encoding]::new($false)
+
 # probe evaluation and lock parsing live in lib/ so they can be tested on their own
 . (Join-Path $PSScriptRoot 'lib/boot-probe.ps1')
 . (Join-Path $PSScriptRoot 'lib/lock.ps1')

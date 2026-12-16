@@ -1,6 +1,6 @@
 # install.ps1 - OPTIONAL: install dsh-purge-community (prompt-layer cleaner / red-team bench)
 #
-# The core set is 20 packages and does NOT include this one. Read README.md in this
+# The core set is 18 packages and does NOT include this one. Read README.md in this
 # folder before running. Without -IAcceptRisk this script prints the risk summary and
 # exits 2, touching nothing.
 #

@@ -125,8 +125,9 @@ $dupLock = Read-LockFile $tmp
 Check 'lock: duplicate entry reported' (@(Get-LockProblems $dupLock $names | Where-Object { $_.Kind -eq 'duplicate' }).Count -eq 1)
 Remove-Item -LiteralPath $tmp -Force -ErrorAction SilentlyContinue
 
-Check 'host compat: verified host' ((Get-HostCompat '0.2.2-rc.5').Status -eq 'verified')
+Check 'host compat: verified host' ((Get-HostCompat '0.2.2-rc.5').Status -eq 'verified' -and (Get-HostCompat '0.3.0-rc.2').Status -eq 'verified')
 Check 'host compat: known-incompatible host' ((Get-HostCompat '0.2.3-alpha.4').Status -eq 'incompatible')
+Check 'host compat: rc.3 blocked by dsh-ops and schemastery' ((Get-HostCompat '0.3.0-rc.3').Status -eq 'incompatible' -and (Get-HostCompat '0.3.0-rc.3').Reason -match 'dsh-ops' -and (Get-HostCompat '0.3.0-rc.3').Reason -match 'schemastery')
 Check 'host compat: unknown host is untested' ((Get-HostCompat '9.9.9').Status -eq 'untested')
 Check 'host compat: empty version is untested' ((Get-HostCompat '').Status -eq 'untested')
 
@@ -184,13 +185,14 @@ Check 'README plugin table matches manifest order' $rowOk
 
 Check 'verify.ps1 uses selection and list parser' ($vf -match 'Resolve-OptionalSelection' -and $vf -match 'ConvertFrom-PluginList' -and $vf -match 'listParseOk')
 Check 'verify.ps1 rejects an empty plugin list' ($vf -match 'zero packages')
+Check 'verify.ps1 decodes native CLI output as UTF-8' ($vf -match '\[Console\]::OutputEncoding\s*=\s*\[System\.Text\.UTF8Encoding\]::new\(\$false\)')
 Check 'install.ps1 extracts the version token strictly' ($inf -match 'Get-DshVersionToken')
 
 # verified version set: host x plugin versions measured on the desktop profile
 $blPath = Join-Path $root 'configs/install-snapshot.baseline.json'
 $bl = $null
 if (Test-Path -LiteralPath $blPath) { $bl = Get-Content -LiteralPath $blPath -Raw | ConvertFrom-Json }
-Check 'baseline: file exists and has schema/host/date/source' ($null -ne $bl -and [int]$bl.schemaVersion -eq 1 -and [string]$bl.host.dshVersion -eq '0.2.2-rc.5' -and [string]$bl.host.platform -and [string]$bl.host.shell -and [string]$bl.host.profile -and [string]$bl.verifiedAt -and [string]$bl.source -match 'verify\.ps1')
+Check 'baseline: file exists and has schema/host/date/source' ($null -ne $bl -and [int]$bl.schemaVersion -eq 1 -and [string]$bl.host.dshVersion -eq '0.3.0-rc.2' -and [string]$bl.host.platform -and [string]$bl.host.shell -and [string]$bl.host.profile -and [string]$bl.verifiedAt -and [string]$bl.source -match 'verify\.ps1')
 Check 'baseline: host version is a verified host' ((Get-HostCompat ([string]$bl.host.dshVersion)).Status -eq 'verified')
 $blPkgNames = @($bl.packages.PSObject.Properties.Name)
 $blOptNames = @($bl.optionalPackages.PSObject.Properties.Name)
@@ -216,6 +218,8 @@ Check 'baseline: works as a lock for core + optional' (@(Get-LockProblems $blLoc
 # permission audit: complete fields, enum values, boolean flag, evidence for each package
 $pa = $m.permissionAudit
 Check 'permissionAudit: method and limits recorded' ($null -ne $pa -and [string]$pa.method -match 'static source scan' -and [string]$pa.limits)
+$iv = $pa.installVerification
+Check 'permissionAudit: 0.3.0-rc.2 install verification recorded separately' ($null -ne $iv -and [string]$iv.host -eq '0.3.0-rc.2' -and [string]$iv.date -eq '2026-12-16' -and [string]$iv.result -match '19 packages' -and [string]$iv.result -match '21 packages' -and [string]$iv.scope -match 'not a runtime permission sandbox' -and [string]$pa.method -notmatch 'install verified')
 $labErr = @()
 foreach ($k in @('fs', 'net', 'exec', 'credentials', 'modifiesHost')) {
   if (-not $pa.labels.PSObject.Properties[$k] -or -not [string]$pa.labels.PSObject.Properties[$k].Value) { $labErr += $k }

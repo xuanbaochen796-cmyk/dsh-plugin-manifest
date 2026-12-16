@@ -6,7 +6,7 @@
 
 | 组件 | 版本要求 | 谁在用 | 基线实测 |
 | --- | --- | --- | --- |
-| PowerShell 7（`pwsh`） | ≥ 7.0 | `install.ps1`、`verify.ps1` 全是 pwsh 语法，5.1 跑不动 | 7.7.0（Store 版） |
+| PowerShell 7（`pwsh`） | ≥ 7.0 | `install.ps1`、`verify.ps1` 全是 pwsh 语法，5.1 跑不动 | 7.7.1（Store 版，2026-12-16 复核） |
 | Python | ≥ 3.10 | PDF 相关脚本；`pypdf` 的宿主 | 3.13.3 |
 | pypdf | ≥ 5.0 | 读／写 PDF（打印 PDF、合页、抽文本） | 6.19.0 |
 

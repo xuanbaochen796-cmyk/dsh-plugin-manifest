@@ -3,10 +3,11 @@
 # incompatible = at least one package is known to break there (install needs -AllowIncompatibleHost);
 # untested     = no data: install with a warning, then run verify.ps1 -BootProbe.
 
-$script:VerifiedHosts = @("0.2.2-rc.5")
+$script:VerifiedHosts = @("0.2.2-rc.5", "0.3.0-rc.2")
 
 $script:IncompatibleHosts = [ordered]@{
   "0.2.3-alpha.4" = "dsh-better-sidebar cannot import (@deepseek-ai/dsh-session no longer exports ./surface) and dsh-ops is blocked by its engines range"
+  "0.3.0-rc.3" = "dsh-ops 0.5.8 engines.dsh excludes 0.3.0-rc.3, and an rc.3 profile hoisted @deepseek-ai/schemastery 3.18.5 below the >=3.20 requirement of dsh-better-sidebar 0.35.1, dsh-univer-office 0.8.0 and dsh-rewind-plugin 0.28.0; rollback to 0.3.0-rc.2 verified on 2026-12-16"
 }
 
 function Get-HostCompat([string]$Version) {

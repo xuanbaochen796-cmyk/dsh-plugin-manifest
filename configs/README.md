@@ -19,7 +19,7 @@
 | `billion-context.config.json` | `~\.config\billion-context\billion-context.json` | billion-context：`{"providers":{},"compress":{"maxContextLimit":"50%"},"dsh":{"contextTab":false}}`（压缩提醒阈值 `maxContextLimit: "50%"`、隐藏上下文标签页 `contextTab: false`） |
 | `cost-meter.config.json` | `%DSH_HOME%\storages\cost-meter\ledger.json` 的 **`config` 块** | 成本插件：人民币 ¥、`position: dock`、4 位小数、汇率自动、峰时 `[{1,4},{6,10}]` ＋ 节假日表、预算 `¥300/月`、`historyDays: 180`。**已剔除 `prices` 价格表**（插件内置且会自行同步） |
 | `whale-widget.json` | `%DSH_HOME%\.dshw-size.json`（原件名就叫 `.dshw-size.json`） | 鲸鱼挂件：`scale 1`、音效开／音量 0.4／音效组 duck、`usageMode: ledger`、气泡与按下动效开、回合成本提示、滚动间隔 10px、菜单按钮隐藏 |
-| `install-snapshot.baseline.json` | 不落到 `<DSH_HOME>`；作为 `plugin-manifest/install.ps1` / `verify.ps1` 的 `-LockFile` 输入 | **已验证版本组**：2026-12-15 在 DSH 0.2.2-rc.5 桌面 profile 上实测的 19 核心＋2 可选的精确版本；`optionalPackages` 另列可选件。它不是设置快照，默认安装仍是 latest |
+| `install-snapshot.baseline.json` | 不落到 `<DSH_HOME>`；作为 `plugin-manifest/install.ps1` / `verify.ps1` 的 `-LockFile` 输入 | **已验证版本组**：2026-12-16 在独立测试 profile `0.3.0-rc.2` 上两阶段实测的 21 个精确版本（先默认 19 包含 copylee；再加 boot-suite／purge 两个可选件成全量 21 包；按最终清单归类为核心 18＋可选 3）；`optionalPackages` 另列可选件。它不是设置快照，默认安装仍是 latest |
 
 > `cost-meter` 那份**不是独立配置文件**：设置写在账本 `ledger.json` 的 `config` 键里，而那份账本同时含全部用量与金额（本机约 3.2 MB）。只抄 `config` 里你认的键，**不要整份覆盖**。文件里的 `_说明` / `_来源` 是给人看的，拷的时候忽略。
 
@@ -52,7 +52,7 @@ B ＋ C 是最常见的组合。
 | `mnemon-strategy-auto-capture`／`mnemon-strategy-light-context` | `dsh-mnemon` 的记忆策略（包默认停用，这里显式 `disabled: false` 打开） |
 | `dsh-context` | `dsh-context`（`defaultOverviewRange: 30d`） |
 | `michengai-btw` | `@michengai/dsh-btw`（`disabled: false` ＝ 显式启用） |
-| `copylee-computer-use` | `@copylee/dsh-computer-use`（`accessMode: per-app`／`sessionMode: off`／`overlay: true`／`hostWindow: pet`／`workMode: efficient`／`cdpEnabled: true`） |
+| `copylee-computer-use` | `@copylee/dsh-computer-use`（`accessMode: per-app`／`sessionMode: off`／`overlay: true`／`hostWindow: pet`／`workMode: efficient`／`cdpEnabled: true`）。**可选件**：宿主 0.3.0-rc.2 起已内置官方电脑操控插件；未安装本插件时这条配置会报 `patch: entry "copylee-computer-use" not found`，删条或安装可选件 |
 | `skills-manager` | `@michengai/dsh-skills-manager`（`disabled: false`） |
 | `dsh-rewind-plugin` | `dsh-rewind-plugin`（`disabled: false`） |
 | `agent-preset-registry` | 宿主自带 entry，被 `dsh-ops` 的预设用（`default: standard`／`selectedDefault: ops-ptc`） |
@@ -60,7 +60,7 @@ B ＋ C 是最常见的组合。
 
 其余 15 条是宿主自带 entry（`ui-settings-account`／`ui-chat`／`ui-settings`／`ui-theme`／`ui-conversation`／`subagent`／`ui-settings-general`／`llm-pi-ai`／`agent-default-model`／`speech-to-text`／`locale`／`permission`／`pwsh-sandbox`／`web-search-deepseek`，加 `univer` 的重复覆盖 1 条），只在路线 A 里出现。
 
-> 可选件 `dsh-purge-community`（[`optional/purge/`](../optional/purge/README.md)，默认不装）**不在这 14 条里**：它的配置全在包内 `cordis.patch.yml`，装上插件就带默认值；要改去它的设置页或包内那份。
+> 可选件 `dsh-purge-community`（[`optional/purge/`](../optional/purge/README.md)，默认不装）**不在这 14 条里**：它的配置全在包内 `cordis.patch.yml`，装上插件就带默认值；要改去它的设置页或包内那份。`copylee-computer-use` 还在快照里（14 条之一），但它已是可选件：没装时删掉该条或安装 `optional/computer-use`。
 
 ## 明确不要抄的东西
 
@@ -79,5 +79,5 @@ B ＋ C 是最常见的组合。
 
 1. **数条目**：`cordis.patch.plugins-only.yml` 应有 **14** 个 `- id:`（13 个 id），`cordis.patch.yml` 应有 **29** 个。
 2. **看设置页**：`prompt-enhance`、「状态文案」、免费搜索、`cost-meter`、`dsh-univer-office`、`mnemon`「记忆」卡片都该在。
-3. **验挂载 id**：跑 `../plugin-manifest/verify.ps1`，**31 个 id 各 1 行**（29 启用／2 停用；装了可选件加 `-IncludeOptional`）。
+3. **验挂载 id**：跑 `../plugin-manifest/verify.ps1`，**30 个 id 各 1 行**（28 启用／2 停用；装了可选件加 `-IncludeOptional`，可选 3 条共 7 个 id）。
 4. 启动时**不该**再出现 `patch: entry "…" not found`（本机已清掉全部 13 个失效 id／15 条失效 entry）。

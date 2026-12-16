@@ -2,6 +2,19 @@
 
 格式：`## vX.Y.Z — YYYY-MM-DD` + 变更；版本号跟 git tag 对齐，未发布内容记在 `## Unreleased`。**每节标题下一行必须写 `tested-with: DSH <版本>`**（可多值），规则见 `CONTRIBUTING.md` §6。
 
+## v3.0.0 — 2026-12-16
+tested-with: DSH 0.3.0-rc.2
+
+### 清单与可选件
+
+- 依据 2026-12-16 在独立测试 profile `0.3.0-rc.2` 的实测：先按当时清单默认安装 19 个核心包（含 `@copylee/dsh-computer-use`）／31 个挂载 id，BootProbe 通过；再加 `dsh-boot-suite@2.16.18`、`dsh-purge-community@1.8.9` 两个可选件，全量 21 包／37 id 仍通过。据此把 `@copylee/dsh-computer-use` 从核心清单移入可选件：现行核心 18 包／30 挂载 id（28 启用＋2 停用），可选 3 条／7 个 id，全量仍为 21 包／37 个 id。理由：宿主 0.3.0-rc.2 已内置官方电脑操控插件，本第三方插件不再是核心必需；仅按需安装，不与官方插件在同一实例同时启用。
+- 新增 `optional/computer-use/install.ps1` 与 README；`plugins.json` 的 `counts`、`baseline`、`mountIds`、`optional[]` 同步，并以 `permissionAudit.installVerification` 单独记录安装验证；原 `method` 的静态扫描口径不变：权限标签来自 2026-12-15 对 0.2.2-rc.5 profile 的旧版本扫描，未对新版本重扫。`plugin-manifest/lib/host-compat.ps1` 将 0.3.0-rc.2 列为已验证宿主。
+- `configs/install-snapshot.baseline.json` 收录实测安装的 21 个精确版本（按最终归类为 18 核心＋3 可选；测试时 copylee 仍安装在核心内），`source` 写明两阶段命令及“未单独重装或重跑纯核心 18 包”；`tests/manifest.Tests.ps1` 同步宿主、基线、安装验证元数据断言。
+- `README.md`、`plugin-manifest/README.md`、`optional/README.md`、`optional/purge/`、`docs/plugins.md`、`docs/plugin-configs.md`、`docs/compat.md`、`configs/README.md`、`docs/troubleshooting.md` 更新计数、宿主基线与可选件说明；配置快照保留 `copylee-computer-use` 条目并注明未安装时会报 `patch: entry not found`。
+- 记录 `0.3.0-rc.3` 为已知不兼容宿主：`dsh-ops@0.5.8` 的 `engines.dsh` 不含 rc.3，且 rc.3 profile 的 `@deepseek-ai/schemastery@3.18.5` 低于 `dsh-better-sidebar@0.35.1`、`dsh-univer-office@0.8.0`、`dsh-rewind-plugin@0.28.0` 声明的 `>=3.20`／`^3.20.0`；安装门禁默认拒绝，已回退并停在 rc.2。`tests/manifest.Tests.ps1` 增加对应断言。
+- 实机口径与限制：`verify.ps1 -BootProbe` 真启动独立 profile 的 headless 宿主并核挂载、就绪后存活与 HTTP，不是桌面 GUI 逐项点验。全量运行时有 5 条 `dsh-purge-community` 的旧 `redteam-*` patch 非阻断警告，5 个 purge 挂载 id 均已加载；首轮默认安装因临时进程 PATH 缺全局 npm 目录报 `pnpm is not recognized`，仅在该进程临时补 PATH 后重跑成功，未改系统 PATH。
+- 修复 Windows 传统代码页的控制台上 `verify.ps1` 调用 `dsh plugin list` 时把 UTF-8 树形输出（`├──`／`└──`）按本地代码页误解码、导致“解析出 0 个包”而误判 FAIL 的问题：在脚本入口把 `[Console]::OutputEncoding` 与 `$OutputEncoding` 设为无 BOM UTF-8；`tests/manifest.Tests.ps1` 增加接线断言。此项由 2026-12-16 发布闸门真机 `-TwinProfile -BootProbe` 复测发现并修复（本机 PowerShell 7.7.1 控制台代码页 936）。
+
 ## v2.3.0 — 2026-12-15
 tested-with: DSH 0.2.2-rc.5
 

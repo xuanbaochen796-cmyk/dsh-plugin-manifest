@@ -1,6 +1,6 @@
 # dsh-purge-community — 可选件（默认不装）
 
-本目录**不在**核心插件清单里。核心清单是 19 个包，见 [`../../plugin-manifest/plugins.json`](../../plugin-manifest/plugins.json)。
+本目录**不在**核心插件清单里。核心清单是 18 个包，见 [`../../plugin-manifest/plugins.json`](../../plugin-manifest/plugins.json)。
 
 这里只有一件东西：`dsh-purge-community`。它需要显式 `-IAcceptRisk` 才会安装，装之前请把第 3、4 节读完。
 
@@ -15,13 +15,13 @@
 - 它改的不是界面，是**指令层与审批／沙箱语义**，影响所有会话（含定时任务、子代理）。
 - 它不在 npm（`dsh-purge` 这个名字只是 `0.0.0-stage` 占位），只能从 GitHub Release tarball 或 `github:` 装，版本不可由 registry 约束。
 - 安装时会**修改宿主自身文件**；宿主升级后必须重跑安装，卸载也可能留 wrapper 与 `.bak`。
-- 核心清单不该让 19 个正常插件的「装完即用」为一个治理类插件承担额外风险。
+- 核心清单不该让 18 个正常插件的「装完即用」为一个治理类插件承担额外风险。
 
 ## 3. 安装风险（技术）
 
 1. **改写宿主指令层**：清洗会替换／注入提示词片段，对所有会话生效，包括自动化与子代理；想恢复只能靠安装前备份。
 2. **引擎级语义改变**：它的绕过／审批语义与宿主自身权限模型叠加。出现「命令没有被按预期拦截」时，很难判断是它还是宿主。
-3. **宿主升级即失效**：宿主每次升级（本仓基线 0.2.2-rc.5），注入点可能移位，需重跑安装并重新 `verify.ps1 -IncludeOptional`。
+3. **宿主升级即失效**：宿主每次升级（本仓当前基线 0.3.0-rc.2），注入点可能移位，需重跑安装并重新 `verify.ps1 -IncludeOptional`；在 0.3.0-rc.2 启动时会出现 5 条非阻断的旧 `redteam-*` patch entry warning，5 个 `dsh-purge` 挂载 id 均已加载，BootProbe 通过。
 4. **卸载残留**：实测卸载后宿主 `resources` 目录仍可能留 wrapper 与 `.bak`；本仓 2026-12-03 记录过一次手工清理（`log/2026-12/12-03.md`）。
 5. **版本漂移**：GitHub tarball 无 registry 版本约束，重装可能拿到不同代码；建议锁到具体 release tag 并留档。
 6. **排查干扰**：它会改变「插件被禁用」的判定，排查插件冲突时应先摘掉它。
@@ -59,7 +59,7 @@ pwsh -NoProfile -File .\install.ps1 -IAcceptRisk -PurgeTarball 'https://github.c
 
 不带 `-IAcceptRisk` 时脚本只打印风险摘要并退出（exit 2），不改任何文件。
 
-装完验证（`-OptionalName` 只把本件计入期望值，不必连带 boot-suite）：
+装完验证（`-OptionalName` 只把本件计入期望值，不必连带其他可选件）：
 
 ```powershell
 pwsh -NoProfile -File ..\..\plugin-manifest\verify.ps1 -Profile desktop -TwinProfile -OptionalName dsh-purge-community

@@ -59,7 +59,7 @@ $env:UNIVER_RENDER_BROWSER = 'C:\Program Files\Google\Chrome\Application\chrome.
 
 不再用就手工删，删前用 `(Get-Item <路径>).FullName` 对一下路径。
 
-## `boot : FAIL` 但 19 个插件全都在（宿主配置漂移）
+## `boot : FAIL` 但 18 个插件全都在（宿主配置漂移）
 
 **现象**：`verify.ps1 -TwinProfile -BootProbe` 打印 `boot : state ready, activation 1 … -> FAIL`，警告行类似：
 
@@ -92,3 +92,11 @@ Package subpath './surface' is not defined by "exports" in ...\@deepseek-ai\dsh-
 处置：等上游出新版；暂时 `dsh plugin --profile <P> remove dsh-better-sidebar`，或留着不管（其余 entry 正常，`verify.ps1 -BootProbe` 会如实报 `activation : 1`）。
 
 整轮 0.2.3-alpha.4 的实测细节（含 `dsh-ops` 门禁豁免、首屏授权动画、备份目录位置）见 [`compat-0.2.3-alpha.4.md`](compat-0.2.3-alpha.4.md)。
+
+## DSH 0.3.0-rc.3：dsh-ops 不兼容与 schemastery 版本偏低（2026-12-16 实测，已回退 rc.2）
+
+现象：升级到 0.3.0-rc.3 后，`dsh-ops` 被判定为不兼容（`incompatible with ...`）；profile 里 `@deepseek-ai/schemastery` 实际为 `3.18.5`，低于 `dsh-better-sidebar@0.35.1` 的 `>=3.20.0 <4`、`dsh-univer-office@0.8.0` 与 `dsh-rewind-plugin@0.28.0` 的 `^3.20.0`。
+
+原因：`dsh-ops@0.5.8` 的 `engines.dsh` 只列到 `0.3.0-rc.2`（`0.3.0-alpha.1 || 0.3.0-rc.1 || 0.3.0-rc.2`），不包含 rc.3；同时旧依赖把 profile 的 `@deepseek-ai/schemastery` hoist 到 3.18.5，而 rc.3 自带 3.20.1，profile 本地旧版优先加载。
+
+处置：先回退 DSH `0.3.0-rc.2`，等 dsh-ops 与其他上游明确适配 rc.3 后再升级；`host-compat.ps1` 已把 `0.3.0-rc.3` 记为 `incompatible`，默认拒绝安装，不要用 `-AllowIncompatibleHost` 硬升。仅把 schemastery 对齐到 3.20.1 不能解决 dsh-ops 的 engines 门禁。版本矩阵见 [`compat.md`](compat.md)。

@@ -1,18 +1,18 @@
 {
   "schemaVersion": 1,
   "title": "DSH Plugin Manifest",
-  "generatedAt": "2026-12-05",
+  "generatedAt": "2026-12-16",
   "baseline": {
-    "dshVersion": "0.2.2-rc.5",
+    "dshVersion": "0.3.0-rc.2",
     "host": "Windows 11 22631",
-    "shell": "PowerShell 7.7.0",
-    "profile": "desktop",
-    "measuredAt": "2026-12-03"
+    "shell": "PowerShell 7.7.1",
+    "profile": "0.3.0-rc.2",
+    "measuredAt": "2026-12-16"
   },
   "counts": {
-    "packages": 19,
-    "mountIds": 31,
-    "enabled": 29,
+    "packages": 18,
+    "mountIds": 30,
+    "enabled": 28,
     "disabled": 2
   },
   "versionPolicy": "安装命令只写包名，不写版本；装时取注册表当时的最新发布版，装完由宿主门禁验证兼容性。",
@@ -496,35 +496,6 @@
     },
     {
       "i": 18,
-      "name": "@copylee/dsh-computer-use",
-      "ids": [
-        "copylee-computer-use"
-      ],
-      "purpose": "电脑操作工具面（computer／computer_batch／windows／ui_elements／show_user／clipboard）",
-      "source": "npm; github.com/copylee711/dsh-computer-use",
-      "note": "Windows x64，需 Electron 宿主",
-      "permissions": {
-        "fs": [
-          "workspace",
-          "dsh-home",
-          "home",
-          "temp"
-        ],
-        "net": [
-          "loopback"
-        ],
-        "exec": [
-          "process-spawn"
-        ],
-        "credentials": [
-          "none"
-        ],
-        "modifiesHost": false,
-        "evidence": "lib/index.js and native workers control desktop windows/input/clipboard, store macros under DSH_HOME, and run a local IPC listener/native helper; does not type passwords, but keyboard/clipboard control can expose sensitive data."
-      }
-    },
-    {
-      "i": 19,
       "name": "dsh-unlag",
       "ids": [
         "dsh-unlag",
@@ -553,6 +524,49 @@
   ],
   "optional": [
     {
+      "name": "dsh-boot-suite",
+      "ids": [
+        "dsh-boot-suite"
+      ],
+      "purpose": "开机动画与启动模板",
+      "source": "npm; github.com/LeeRolling/dsh-boot-suite",
+      "installer": "optional/boot-suite/install.ps1",
+      "riskDoc": "optional/boot-suite/README.md",
+      "note": "安全但非必需：装不装只看你要不要开机动画；只在桌面 App 窗口显示，不碰宿主指令层。",
+      "risk": "low"
+    },
+    {
+      "name": "@copylee/dsh-computer-use",
+      "ids": [
+        "copylee-computer-use"
+      ],
+      "purpose": "电脑操作工具面（computer／computer_batch／windows／ui_elements／show_user／clipboard）",
+      "source": "npm; github.com/copylee711/dsh-computer-use",
+      "installer": "optional/computer-use/install.ps1",
+      "riskDoc": "optional/computer-use/README.md",
+      "note": "可选件，默认不装：宿主 0.3.0-rc.2 起已内置官方电脑操控插件，本第三方插件不再是核心必需，仅在需要其扩展能力时按需安装；不改宿主指令层，桌面键鼠／窗口／剪贴板控制属于高权限能力，不要与官方电脑操控插件在同一实例同时启用。",
+      "risk": "low",
+      "permissions": {
+        "fs": [
+          "workspace",
+          "dsh-home",
+          "home",
+          "temp"
+        ],
+        "net": [
+          "loopback"
+        ],
+        "exec": [
+          "process-spawn"
+        ],
+        "credentials": [
+          "none"
+        ],
+        "modifiesHost": false,
+        "evidence": "lib/index.js and native workers control desktop windows/input/clipboard, store macros under DSH_HOME, and run a local IPC listener/native helper; does not type passwords, but keyboard/clipboard control can expose sensitive data."
+      }
+    },
+    {
       "name": "dsh-purge-community",
       "ids": [
         "dsh-purge",
@@ -567,18 +581,6 @@
       "riskDoc": "optional/purge/README.md",
       "note": "可选件，默认不装：独立安装脚本要求 -IAcceptRisk；不在 npm（dsh-purge 该名只是 0.0.0-stage 占位）；会改宿主指令层与宿主文件，宿主升级后要重跑安装；安装与合规风险见 optional/purge/README.md",
       "risk": "high"
-    },
-    {
-      "name": "dsh-boot-suite",
-      "ids": [
-        "dsh-boot-suite"
-      ],
-      "purpose": "开机动画与启动模板",
-      "source": "npm; github.com/LeeRolling/dsh-boot-suite",
-      "installer": "optional/boot-suite/install.ps1",
-      "riskDoc": "optional/boot-suite/README.md",
-      "note": "安全但非必需：装不装只看你要不要开机动画；只在桌面 App 窗口显示，不碰宿主指令层。",
-      "risk": "low"
     }
   ],
   "mountIds": [
@@ -599,7 +601,6 @@
     "michengai-btw",
     "dsh-ops",
     "dsh-rewind-plugin",
-    "copylee-computer-use",
     "dsh-unlag",
     "hmr",
     "mnemon-bundle",
@@ -630,7 +631,14 @@
     "@vectorize-io/hindsight-coding-agents"
   ],
   "permissionAudit": {
-    "method": "2026-12-15 static source scan of installed runtime files under the desktop profile node_modules (DSH 0.2.2-rc.5); not a runtime sandbox test",
+    "method": "2026-12-15 static source scan of installed runtime files under the desktop profile node_modules (DSH 0.2.2-rc.5); not a runtime sandbox test and not re-scanned for the newer versions tested on 2026-12-16",
+    "installVerification": {
+      "host": "0.3.0-rc.2",
+      "date": "2026-12-16",
+      "profile": "0.3.0-rc.2 (isolated test profile)",
+      "result": "first default 19 packages (then core, incl. @copylee/dsh-computer-use) / 31 ids: RESULT OK; after adding dsh-boot-suite and dsh-purge-community, full 21 packages / 37 ids: RESULT OK",
+      "scope": "install + verify.ps1 -BootProbe; not a GUI walkthrough and not a runtime permission sandbox. @copylee/dsh-computer-use was reclassified as optional after the test."
+    },
     "labels": {
       "fs": "workspace=user project files; dsh-home=$DSH_HOME (plugin data, profiles, sessions); home=user home outside $DSH_HOME; temp=temporary files; none=no file access found",
       "net": "outbound=initiates outbound HTTP(S)/socket requests; loopback=creates a local server/socket listener; none=none found",
