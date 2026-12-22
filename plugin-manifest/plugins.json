@@ -1,18 +1,18 @@
 {
   "schemaVersion": 1,
   "title": "DSH Plugin Manifest",
-  "generatedAt": "2026-12-16",
+  "generatedAt": "2026-12-22",
   "baseline": {
-    "dshVersion": "0.3.0-rc.2",
+    "dshVersion": "0.3.0-rc.4",
     "host": "Windows 11 22631",
     "shell": "PowerShell 7.7.1",
-    "profile": "0.3.0-rc.2",
-    "measuredAt": "2026-12-16"
+    "profile": "desktop (desktop-verify twin)",
+    "measuredAt": "2026-12-22"
   },
   "counts": {
-    "packages": 18,
-    "mountIds": 30,
-    "enabled": 28,
+    "packages": 19,
+    "mountIds": 31,
+    "enabled": 29,
     "disabled": 2
   },
   "versionPolicy": "安装命令只写包名，不写版本；装时取注册表当时的最新发布版，装完由宿主门禁验证兼容性。",
@@ -157,7 +157,7 @@
         "bili-native",
         "bili-compaction-gate"
       ],
-      "purpose": "上下文管理与压缩（会关闭 DSH 原生自动压缩）",
+      "purpose": "上下文管理与压缩（接管压缩，关闭宿主原生自动压缩与 /compact）",
       "source": "npm; github.com/ranxianglei/billion-context",
       "note": "第 2 个 id 由包内 dsh.bundle.patch.yml 插入，始终开启",
       "permissions": {
@@ -392,9 +392,9 @@
       "ids": [
         "dsh-ops"
       ],
-      "purpose": "Windows bash/PowerShell 7 + Rust 高速读写检索工具面",
+      "purpose": "跨平台 Bash/PowerShell 7 + Rust 高速读写检索工具面",
       "source": "npm; github.com/T-Auto/dsh-ops",
-      "note": "只发布 Windows x64；0.5.4 起只挂 1 个 id",
+      "note": "0.5.4 起只挂 1 个 id；2026-12-22 本机核对为 0.5.11（跨平台发布，Windows 下提供可选 Bash/PowerShell payload）。旧 permissions 仍是 2026-12-15 版本静态扫描，未因本次版本核对而重新认证。",
       "permissions": {
         "fs": [
           "workspace",
@@ -520,6 +520,33 @@
         "modifiesHost": false,
         "evidence": "index.js writes logs/targets under DSH_HOME and toggles host HMR/refresh services; no direct profile manifest or host program-file write found."
       }
+    },
+    {
+      "i": 19,
+      "name": "dsh-skydive",
+      "ids": [
+        "cua-flow"
+      ],
+      "purpose": "电脑操作加速（cua_flow：流式指令、批量动作、预览与观察）",
+      "source": "npm; github.com/howtomakeaname/dsh-skydive",
+      "note": "2026-12-22 静态审计 0.3.0：通过宿主 cua／cua_run_code 及 LLM 路由工作，不是独立的桌面驱动；默认先预览，后台模式须显式指定，drive 每动作需审批。可选语音只在 macOS 26+ 且 config.voice=true 时调用 swiftc／codesign 子进程。包元数据未声明 license；上游 README 声明仅供研究学习、不得商业用途。",
+      "permissions": {
+        "fs": [
+          "home",
+          "temp"
+        ],
+        "net": [
+          "none"
+        ],
+        "exec": [
+          "process-spawn"
+        ],
+        "credentials": [
+          "host-llm"
+        ],
+        "modifiesHost": false,
+        "evidence": "2026-12-22 static scan of installed dsh-skydive@0.3.0 src (19 code files: 17 JS + 2 Swift): src/plugin.js registers cua_flow, reads bundled SKILL.md, calls host ctx.tools.execute(cua/cua_run_code) and ctx.get(llm).stream, asks ctx.get(userQuestions). Direct child_process is limited to optional macOS 26+ voice build/helper (swiftc/codesign) writing under home Library/Caches/dsh-skydive and temp; no direct fetch/WebSocket/listening socket or profile write found. Desktop control is a high-privilege capability inherited indirectly from host CUA."
+      }
     }
   ],
   "optional": [
@@ -613,7 +640,8 @@
     "mnemon-strategy-general",
     "mnemon-strategy-auto-capture",
     "mnemon-strategy-light-context",
-    "mnemon-strategy-scoped"
+    "mnemon-strategy-scoped",
+    "cua-flow"
   ],
   "bundledNotToAdd": [
     "@deepseek-ai/dsh-base",
@@ -631,13 +659,13 @@
     "@vectorize-io/hindsight-coding-agents"
   ],
   "permissionAudit": {
-    "method": "2026-12-15 static source scan of installed runtime files under the desktop profile node_modules (DSH 0.2.2-rc.5); not a runtime sandbox test and not re-scanned for the newer versions tested on 2026-12-16",
+    "method": "2026-12-15 static source scan of installed runtime files under the desktop profile node_modules (DSH 0.2.2-rc.5); not a runtime sandbox test. 2026-12-22 added dsh-skydive@0.3.0 from a separate static source scan; other package version bumps were not all re-audited.",
     "installVerification": {
-      "host": "0.3.0-rc.2",
-      "date": "2026-12-16",
-      "profile": "0.3.0-rc.2 (isolated test profile)",
-      "result": "first default 19 packages (then core, incl. @copylee/dsh-computer-use) / 31 ids: RESULT OK; after adding dsh-boot-suite and dsh-purge-community, full 21 packages / 37 ids: RESULT OK",
-      "scope": "install + verify.ps1 -BootProbe; not a GUI walkthrough and not a runtime permission sandbox. @copylee/dsh-computer-use was reclassified as optional after the test."
+      "host": "0.3.0-rc.4",
+      "date": "2026-12-22",
+      "profile": "desktop (existing profile; temporary desktop-verify twin)",
+      "result": "21 installed packages / 37 ids: RESULT OK (manifest 21 packages, 37 ids; missing 0, extra 0, drift 0; boot ready/stable/alive/http OK; activation 0, import failures 0, unresolved bundles 0)",
+      "scope": "verify.ps1 -Profile desktop -TwinProfile -BootProbe against the existing installed desktop profile; not a fresh install, not a clean-room install, not a GUI walkthrough and not a runtime permission sandbox. -TwinProfile copied profile files, linked node_modules by junction and cleaned up in finally. Six non-blocking patch warnings were emitted. Earlier rc.2 install verification remains in the archived baseline and CHANGELOG history."
     },
     "labels": {
       "fs": "workspace=user project files; dsh-home=$DSH_HOME (plugin data, profiles, sessions); home=user home outside $DSH_HOME; temp=temporary files; none=no file access found",
@@ -646,6 +674,6 @@
       "credentials": "host-llm=uses host LLM route; host-store=uses ctx.credentials/@deepseek-ai/dsh-credentials; plugin-config=stores or reads secrets in plugin settings; env=reads credential environment variables; credential-files=reads profile/config files that can contain credentials; none=none found",
       "modifiesHost": "true=writes DSH profile manifests (package.json/cordis.patch.yml/bundles) or host application files; false=not found"
     },
-    "limits": "Source scan only. Indirect access through spawned shells, desktop-control tools, dependencies, or native code is not fully enumerated; shell/desktop capabilities can reach more than the direct API calls listed."
+    "limits": "Source scan only. Indirect access through spawned shells, desktop-control tools, dependencies, or native code is not fully enumerated; shell/desktop capabilities can reach more than the direct API calls listed. dsh-skydive is a static scan at 0.3.0 only; its host-LLM and desktop-control access are inherited capabilities. Other permission rows retain the earlier scan version and are not re-certified for 2026-12-22. BootProbe passing confirms the set loaded and stayed healthy; it does not upgrade any static security conclusion or certify a plugin as safe."
   }
 }

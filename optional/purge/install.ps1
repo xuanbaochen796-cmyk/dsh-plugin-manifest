@@ -1,6 +1,6 @@
 # install.ps1 - OPTIONAL: install dsh-purge-community (prompt-layer cleaner / red-team bench)
 #
-# The core set is 18 packages and does NOT include this one. Read README.md in this
+# The core set is 19 packages and does NOT include this one. Read README.md in this
 # folder before running. Without -IAcceptRisk this script prints the risk summary and
 # exits 2, touching nothing.
 #
@@ -20,8 +20,8 @@ $ErrorActionPreference = 'Stop'
 if (-not $IAcceptRisk) {
   Write-Host ''
   Write-Host 'dsh-purge-community is OPTIONAL and OFF by default.'
-  Write-Host 'It rewrites the host prompt layer, injects a shim and writes override files.'
-  Write-Host 'It is not on npm, host upgrades invalidate it, and uninstall can leave wrappers.'
+  Write-Host 'If enabled to patch the host, it can rewrite its prompt layer and install shims/overrides.'
+  Write-Host 'This installer only backs up profile config and runs plugin add; it does not apply host patches.'
   Write-Host 'Legal and compliance risk (host licence terms, unauthorized-access law, org policy)'
   Write-Host 'is yours to assess. See the README in this folder.'
   Write-Host ''
@@ -75,8 +75,9 @@ if ($LASTEXITCODE -ne 0) {
 
 # --- 3. post-install notes ----------------------------------------------------
 Write-Host ''
-Write-Host 'installed. next steps'
-Write-Host '  1. quit and restart the host app - the prompt-layer patch needs a fresh process'
-Write-Host '  2. check that the host resources folder gained no unexpected wrapper or .bak'
-Write-Host '  3. pwsh -NoProfile -File ..\..\plugin-manifest\verify.ps1 -Profile desktop -TwinProfile -OptionalName dsh-purge-community'
-Write-Host '  4. after the next host upgrade: rerun this script, then verify again'
+Write-Host 'install command finished. next steps'
+Write-Host '  1. this installer only backed up profile config and ran plugin add; no host patch was applied'
+Write-Host '  2. later, if you explicitly apply a host patch in the plugin UI, follow its prompt for a full restart'
+Write-Host '  3. check the plugin and host version, and inspect host resources for unexpected wrapper/.bak files'
+Write-Host '  4. pwsh -NoProfile -File ..\..\plugin-manifest\verify.ps1 -Profile desktop -TwinProfile -OptionalName dsh-purge-community'
+Write-Host '  5. after a host upgrade, revalidate compatibility and patch/backup state; upgrade or reinstall only if needed'

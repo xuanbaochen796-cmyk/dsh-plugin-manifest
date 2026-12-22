@@ -1,4 +1,4 @@
-# install.ps1 - install the optional dsh-boot-suite (no-risk cosmetic add-on)
+# install.ps1 - install the optional dsh-boot-suite (low-risk optional cosmetic add-on; not a security audit)
 # it is NOT part of the core set (../plugin-manifest/install.ps1)
 # usage: pwsh -NoProfile -File install.ps1 -Profile desktop -DshCli '<path to dsh.cmd>'
 param(

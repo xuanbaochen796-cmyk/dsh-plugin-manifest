@@ -59,7 +59,7 @@ $env:UNIVER_RENDER_BROWSER = 'C:\Program Files\Google\Chrome\Application\chrome.
 
 不再用就手工删，删前用 `(Get-Item <路径>).FullName` 对一下路径。
 
-## `boot : FAIL` 但 18 个插件全都在（宿主配置漂移）
+## `boot : FAIL` 但插件全都在（宿主配置漂移；旧记录当时为 18 个）
 
 **现象**：`verify.ps1 -TwinProfile -BootProbe` 打印 `boot : state ready, activation 1 … -> FAIL`，警告行类似：
 
@@ -100,3 +100,13 @@ Package subpath './surface' is not defined by "exports" in ...\@deepseek-ai\dsh-
 原因：`dsh-ops@0.5.8` 的 `engines.dsh` 只列到 `0.3.0-rc.2`（`0.3.0-alpha.1 || 0.3.0-rc.1 || 0.3.0-rc.2`），不包含 rc.3；同时旧依赖把 profile 的 `@deepseek-ai/schemastery` hoist 到 3.18.5，而 rc.3 自带 3.20.1，profile 本地旧版优先加载。
 
 处置：先回退 DSH `0.3.0-rc.2`，等 dsh-ops 与其他上游明确适配 rc.3 后再升级；`host-compat.ps1` 已把 `0.3.0-rc.3` 记为 `incompatible`，默认拒绝安装，不要用 `-AllowIncompatibleHost` 硬升。仅把 schemastery 对齐到 3.20.1 不能解决 dsh-ops 的 engines 门禁。版本矩阵见 [`compat.md`](compat.md)。
+
+**后续（2026-12-22）**：本机运行态为 DSH `0.3.0-rc.4`，`dsh-ops@0.5.11`、`dsh-purge-community@1.8.21` 等已装；随后已用本仓 `verify.ps1 -Profile desktop -TwinProfile -BootProbe` 对现有已装集合完成真实验收（21 包／37 id，`RESULT: OK`），范围见下一节。上面是 rc.3 当时实测记录，不是对 rc.4 的当前告警。
+
+## DSH 0.3.0-rc.4：当前维护注意（2026-12-22）
+
+- **真实验收已做，边界是“已装集合”**：2026-12-22 后续运行 `verify.ps1 -Profile desktop -TwinProfile -BootProbe -DshCli <桌面 rc.4 CLI> -OptionalName @('dsh-boot-suite','dsh-purge-community')`，返回 `RESULT: OK`：21 包／37 id，missing／extra／drift 0，mount 检查通过，boot `ready` 且稳定存活、HTTP 正常，activation 0、import failures 0、unresolved bundles 0。脚本把真实 profile 的 5 个配置复制到临时 `desktop-verify`，`node_modules` 用 junction 复用现有安装并在 `finally` 清理；**不是全新安装、不是干净环境重跑、不是 GUI 逐项点验，也不是权限沙箱**。`host-compat.ps1` 与现行基线已同步，历史 rc.2 基线另档保留。
+- **`/compact` 没出现或调用失败**：`billion-context@0.1.219` 接管压缩的 lane 会停用原生自动压缩与宿主 `command-compact`，这是设计行为。只在 profile 把 `command-compact` 设 `disabled: false` 不足以恢复，wire guard 仍会拒；不要只关 `bili-compaction-gate`（会让预设永久 pending）。要原生压缩应移除整个 `billion-context` bundle（会改 profile 的 bundle 清单，先备份并明确这是卸载动作）；不需要取回原生压缩就保留现状。
+- **`dsh-ops`**：旧版 `0.5.8` 在 rc.3/rc.4 不兼容的故障，由升级到 `0.5.11` 后缓解；当前安装为跨平台版本，Windows 下 Bash/PowerShell 是可选的集成。若仍见旧版 `incompatible with`，先确认当前 profile 实际加载版本，不要直接加 `-AllowIncompatibleHost`。
+- **`dsh-purge-community`**：本机从旧 `1.8.1` 升到 `1.8.21` 后仍为 active。安装包声明兼容 rc.4，安装不自动改宿主 `app.asar`、不自动重启；若用户显式选择应用面板补丁，才走其备份与后续重启提示。不要把“已安装并 active”误判成“宿主补丁已自动应用”，也不要因新版本适配 rc.4 就绕过高风险确认。
+- **新增 `dsh-skydive`**：核心第 19 条实际挂载名是 `cua-flow`，不要在 dump 中找 `skydive` 或 `dsh-skydive`。它调用官方 CUA 与当前模型路由；缺官方 CUA、模型不可用或未满足动作审批时会按工具报错处理，不是 `dsh-ops` 的旧式工具。

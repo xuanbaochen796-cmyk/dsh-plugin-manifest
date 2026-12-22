@@ -1,9 +1,9 @@
 # 插件详解
 
-核心 18 个包、30 个挂载 id（另 3 个可选件，见文末可选件一节）。逐条给出：挂载 id（**验收时要比对的字符串**）、用途、上游、以及换机器时容易踩的点。
+核心 19 个包、31 个挂载 id（另 3 个可选件，见文末可选件一节）。2026-12-22 的当前运行快照为 DSH `0.3.0-rc.4`，新增第 19 条 `dsh-skydive@0.3.0`；本页是清单说明，历史实测与现行运行态的区分见 [`compat.md`](compat.md)。逐条给出：挂载 id（**验收时要比对的字符串**）、用途、上游、以及换机器时容易踩的点。
 
 - 包名清单（纯文本、一行一个）见仓库根 [`插件名单.md`](../插件名单.md)。
-- 机器可读版本见 [`../plugin-manifest/plugins.json`](../plugin-manifest/plugins.json)；每个包的权限元数据（`packages[].permissions`，2026-12-15 静态源码扫描，非运行期沙箱结论）也在其中。
+- 机器可读版本见 [`../plugin-manifest/plugins.json`](../plugin-manifest/plugins.json)；每个包的权限元数据（`packages[].permissions`）也在其中：原 18 包多数来自 2026-12-15 静态源码扫描，`dsh-skydive@0.3.0` 为 2026-12-22 单独静态扫描，其余升级版本没有全部重扫；标签不是运行期沙箱结论。
 - 安装与验收步骤见 [`../plugin-manifest/README.md`](../plugin-manifest/README.md)。
 
 ## 总览
@@ -28,7 +28,9 @@
 | 16 | `@changfenhuang/dsh-genui` | `genui` | 界面 |
 | 17 | `@michengai/dsh-skills-manager` | `skills-manager` | 管理 |
 | 18 | `dsh-unlag` | `dsh-unlag`、`hmr` | 界面 |
-> 当前可选件共三件（均不在核心清单）：`dsh-boot-suite`（2026-12-07 起，低风险）、`@copylee/dsh-computer-use`（2026-12-16 起，低风险；官方 0.3.0-rc.2 已内置电脑操控，第三方插件仅按需安装）与 `dsh-purge-community`（高风险），见文末可选件一节。
+| 19 | `dsh-skydive` | `cua-flow` | 桌面操控加速 |
+
+> 当前可选件共三件（均不在核心清单）：`dsh-boot-suite`（2026-12-07 起，低风险）、`@copylee/dsh-computer-use`（2026-12-16 起，低风险；官方 0.3.0-rc.2 已内置电脑操控，第三方插件仅按需安装）与 `dsh-purge-community`（高风险），见文末可选件一节。本机当前已安装 boot-suite 与 purge，未安装 copylee。
 
 ## 逐条
 
@@ -69,9 +71,9 @@
 ### 6 · `billion-context` — 上下文管理与压缩
 
 - 挂载 id：`bili-native`、`bili-compaction-gate`（**两条**）
-- 用途：接管上下文压缩；**会关闭 DSH 原生自动压缩**（手动 `/compact` 仍在）
+- 用途：接管上下文压缩；当前 `0.1.219` 同时关闭 DSH 原生自动压缩与手动 `/compact`（包内 patch 为 `compaction-basic` 设 `auto: false`，并对 `command-compact` 设 `disabled: true`）。`/compact` 仍会驱动同一套宿主侧压缩，billion 接管的 lane 上会失败
 - 上游：npm；`github.com/ranxianglei/billion-context`
-- 备注：第 2 个 id 由包内 `dsh.bundle.patch.yml` 插入，**始终开启、不可单独停用**，否则压缩预设永久 pending；配置文件在 `~\.config\billion-context\billion-context.json`
+- 备注：第 2 个 id `bili-compaction-gate` 由包内 `dsh.bundle.patch.yml` 插入，**始终开启、不可单独停用**，否则压缩预设永久 pending；不要只卸 gate，要取回原生压缩应移除整个 bundle。仅在 profile 把 `command-compact` 设 `disabled: false` 不能恢复手动压缩，调用仍被 wire guard 拒绝。旧资料里的 `BILI_NATIVE_DSH=0` 开关未在上游当前包中找到，不要依赖。配置文件在 `~\.config\billion-context\billion-context.json`
 
 ### 7 · `@michengai/dsh-archive-manager` — 会话归档
 
@@ -113,7 +115,7 @@
 - 挂载 id（11 条）：`mnemon-bundle`、`mnemon`、`mnemon-source-runtime`、`mnemon-source-documents`、`mnemon-source-memory-spaces`、`mnemon-source-skills`、`mnemon-strategy-default-three-tier`、`mnemon-strategy-general`、`mnemon-strategy-auto-capture`、`mnemon-strategy-light-context`、`mnemon-strategy-scoped`
 - 用途：运行时记忆／项目档案／记忆空间三层
 - 上游：npm；`github.com/omdsh-dev/dsh-mnemon`
-- 备注：`mnemon-strategy-general` 与 `mnemon-strategy-scoped` **默认停用**但仍留在树里（所以 30 个 id 里含这 2 个）；记忆内容属个人数据，换机器不要拷 DB
+- 备注：`mnemon-strategy-general` 与 `mnemon-strategy-scoped` **默认停用**但仍留在树里（所以 31 个 id 里含这 2 个）；记忆内容属个人数据，换机器不要拷 DB
 
 ### 13 · `@michengai/dsh-btw` — 一次性旁问
 
@@ -124,9 +126,9 @@
 ### 14 · `dsh-ops` — 高速读写与检索工具面
 
 - 挂载 id：`dsh-ops`（**只 1 条**）
-- 用途：Windows 下的 bash / PowerShell 7 与 Rust 高速读写检索工具面
+- 用途：跨平台 Bash / PowerShell 7 与 Rust 高速读写检索工具面（`dsh-ops@0.5.11` 支持 Windows x64、Linux x64、macOS arm64/x64；Windows 下 Bash/PowerShell payload 仍是可选集成）
 - 上游：npm；`github.com/T-Auto/dsh-ops`
-- 备注：只发布 Windows x64；0.5.4 起不再按 mode 拆 id，`presets` / `discovery` / `resultCache` / `panel` / `tui` / `disk` 全是这一条 entry 的 `config` 开关；profile 里残留旧 `dsh-ops-*` 行只会打 `not found`（无害）
+- 备注：0.5.4 起不再按 mode 拆 id，`presets` / `discovery` / `resultCache` / `panel` / `tui` / `disk` 全是这一条 entry 的 `config` 开关；profile 里残留旧 `dsh-ops-*` 行只会打 `not found`（无害）。`0.5.11` 修复 DSH 0.3.0-rc.4 下的兼容与加载问题；2026-12-22 已在现有 desktop 已装集合的真实孪生 `verify.ps1 -TwinProfile -BootProbe` 中随 21 包加载通过，不是全新安装或完整安全复审。
 
 ### 15 · `dsh-rewind-plugin` — 对话回退
 
@@ -153,6 +155,14 @@
 - 上游：npm；`github.com/regrevia/dsh-unlag`
 - 备注：`hmr` 是宿主 entry，由包内 patch 打开 `disabled: false`；只在桌面 App 窗口显示
 
+### 19 · `dsh-skydive` — 电脑操作加速
+
+- 挂载 id：`cua-flow`（**只 1 条**）
+- 用途：在宿主官方 CUA 之上提供 `cua_flow` 的 `apply` / `task` / `act` / `observe` / `watch` / `windows` / `apps` / `status` / `history` / `stop` 等流式指令与批量动作；默认预览，后台模式要显式指定，`drive` 每步动作要审批
+- 上游：npm；`github.com/howtomakeaname/dsh-skydive`；本机静态核对版本 `0.3.0`
+- 依赖与权限（2026-12-22 静态扫描，不是运行期沙箱结论）：不是官方 CUA 的替代，使用宿主 `ctx.tools.execute` 调用官方 CUA，并在 `task` 规划时走宿主 LLM 路由，向用户提问时走宿主审批服务；插件元数据无运行时 npm 依赖，`permissions` 记录 `fs: home/temp`、`exec: process-spawn`、`credentials: host-llm`；子进程只出现在默认关闭的 macOS 26+ 可选语音功能（`swiftc` / `codesign` 与本地 helper）。桌面控制是间接的高权限能力，可操作其他应用与敏感界面；按需授权、优先预览
+- 许可证与使用限制：包元数据没有 `license` 字段；上游 README 声明仅供研究学习、不得商业用途（第三方组件仍受各自许可约束）。本仓只记来源与审计结论，不重新分发
+
 ## 可选件（默认不装）
 
 可选件不进 `mountIds[]`、默认不装，按代价分两类：低风险（`risk: low`，不改宿主指令层与宿主文件，但源码未审计）与高风险（`risk: high`，会改宿主指令层）。
@@ -176,7 +186,7 @@
 - 挂载 id（5 条）：`dsh-purge`、`dsh-purge-redteam`、`dsh-purge-presets`、`dsh-purge-redteam-store`、`dsh-purge-redteam-ui`
 - 用途：提示词／规则清洗与管理、演练台、unrestricted agent 预设
 - 上游：GitHub Release tarball；`github.com/kingcharleslzy-ai/dsh-purge`
-- 备注：**不在 npm**（`dsh-purge` 这个 npm 名只是 `0.0.0-stage` 占位）；装法是 Release tarball 或 `github:kingcharleslzy-ai/dsh-purge`；会把旧红队包的 5 个 id 置 `disabled`；会尝试改宿主文件，**宿主升级后要重跑安装**
+- 备注：**不在 npm**（`dsh-purge` 这个 npm 名只是 `0.0.0-stage` 占位）；装法是 Release tarball 或 `github:kingcharleslzy-ai/dsh-purge`；会把旧红队包的 5 个 id 置 `disabled`。当前本机 `1.8.21` 声明兼容 DSH 0.3.0-rc.4，安装只写入 profile 依赖、不自动应用宿主补丁也不自动重启；可在面板显式应用补丁并走备份/回滚。是否要补丁仍取决于所选功能与宿主版本，不能把旧版的“每次升级必重装”当成现行必然行为，也不因此解除风险门
 - 风险与免责：装前必读 [`optional/purge/README.md`](../optional/purge/README.md)（法律风险、安装风险、声明）；安装走 `optional/purge/install.ps1 -IAcceptRisk`
 
 ## 不要装：这 7 个官方包别用 `dsh plugin add`

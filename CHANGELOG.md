@@ -2,6 +2,27 @@
 
 格式：`## vX.Y.Z — YYYY-MM-DD` + 变更；版本号跟 git tag 对齐，未发布内容记在 `## Unreleased`。**每节标题下一行必须写 `tested-with: DSH <版本>`**（可多值），规则见 `CONTRIBUTING.md` §6。
 
+## v3.1.0 — 2026-12-22
+tested-with: DSH 0.3.0-rc.4（现有 desktop 已装集合经 -TwinProfile -BootProbe 实测通过；非全新安装）
+
+### 清单与现行运行态（2026-12-22）
+
+- 新增核心件 `dsh-skydive@0.3.0`，挂载 id `cua-flow`；核心清单由 18 包／30 id 更新为 **19 包／31 id（29 启用＋2 停用）**。角色是官方 CUA 之上的电脑操作加速层，默认预览、后台需显式、`drive` 逐步审批；权限字段来自当天仅对 skydive 的静态扫描，不是运行期沙箱结论。`plugin-manifest/install.ps1` 的硬编码包顺序同步。
+- 本机当前为 DSH 桌面版 `0.3.0-rc.4`，运行态列表核对到 21 个已启用第三方包＝核心 19＋已装可选 `dsh-boot-suite@2.16.20`、`dsh-purge-community@1.8.21`；`@copylee/dsh-computer-use` 未装。已更新的主要版本包括 `dsh-ops@0.5.11`（跨平台支持，修复 rc.4 加载）、`billion-context@0.1.219`、`dsh-cost-meter@1.9.120`、`dsh-mnemon@0.5.72`、`dsh-univer-office@0.8.2`、`dsh-free-search@1.3.7` 等。这里记录的是当日观察，不是全版本兼容承诺。
+- `billion-context@0.1.219` 仍接管压缩，但包内 patch 现在同时停用宿主原生自动压缩与 `command-compact`；`bili-compaction-gate` 不能单独关，要取回原生压缩应移除整个 bundle。删除旧文档中把 `/compact` 当作仍可用、以及 `BILI_NATIVE_DSH=0` 可切回原生的说法（当前包未检出该开关）。
+- `dsh-ops@0.5.11` 文档改为跨平台（Windows/Linux x64、macOS arm64/x64；Windows 可选 Bash/PowerShell payload），更新当前配置键；`dsh-purge-community@1.8.21` 适配 rc.4，安装不等于应用宿主补丁，当前不自动应用补丁、不自动重启，仍保留独立高风险门。
+- `host-compat.ps1` 的 verified 加入 `0.3.0-rc.4`；`configs/install-snapshot.baseline.json` 更新为 2026-12-22 在 rc.4 对现有 desktop 已装集合实测的 21 个精确版本（19 核心＋已装可选 `dsh-boot-suite@2.16.20`、`dsh-purge-community@1.8.21`，37 id）。旧 rc.2 两阶段历史基线原文归档为 `configs/install-snapshot.baseline-2026-12-16.json`。`tests/manifest.Tests.ps1` 分别断言现行 rc.4 集合与归档 rc.2 集合，不再把现行锁当作历史 rc.2。
+
+### 文档与配置快照
+
+- 按当前 desktop profile 刷新 `configs/cordis.patch.yml`（33 条／32 个有效 id）、`cordis.patch.plugins-only.yml`（18 条／17 个 id，含插件相关宿主条目及未装 copylee 的可选配置）、`billion-context.config.json`（新增 `nudgeGrowthTokens: 70000`）、`cost-meter.config.json`（新汇率缓存与 `goQuota.useCliLogin: false`，继续剔除 `prices` 和用量账目）、`whale-widget.json`（仅 `updatedAt`）。未发现需迁入的非占位凭据；`status-rotator.config.json` 已相同不改。
+- 同步根 `README.md`、`docs/plugins.md`、`docs/plugin-configs.md`、`docs/compat.md`、`docs/troubleshooting.md`、`configs/README.md`、`plugin-manifest/README.md`、`optional/` 与安全审查记录：补齐同日最终的真实验收证据、现行／归档基线、静态审查边界；保留已发布旧版变更节与归档旧基线原文，不把静态扫描或启动验收写成完整安全审计。
+
+### 真实验收与审查规则补全（2026-12-22 续）
+
+- **真实探针已完成，不是只改文档**：`plugin-manifest/verify.ps1 -Profile desktop -TwinProfile -BootProbe -DshCli <桌面 0.3.0-rc.4 CLI> -OptionalName @('dsh-boot-suite','dsh-purge-community')` 返回 `RESULT: OK`。manifest 21 包／37 id；missing／extra／drift 均 0，mount 检查通过；boot `ready`、stable、alive、HTTP OK；activation 0、import failures 0、unresolved bundles 0。`-TwinProfile` 复制真实 desktop 配置到临时 `desktop-verify`，以 junction 复用现有已装 `node_modules`，随后清理。6 条非阻断 patch 警告为 5 条 `redteam-*` 与 1 条未装 `copylee-computer-use`。**范围仍是现有已装集合的验收，不是重新执行安装器、干净环境全新安装或 GUI 逐项点验。**
+- **规则补洞**：`CONTRIBUTING.md` 与 `docs/OPTIONAL_PLUGIN_SECURITY.md` 明确——自 2026-12-22 起，每个新增第三方插件无论进入核心还是可选，均须有独立安全记录；该文档沿用 `OPTIONAL_` 文件名只是链接兼容，实际覆盖核心与可选。已有核心 18 包多数仅有权限元数据、未逐条立档的历史欠账在文档中如实列明，不补写虚假结论。
+- **`dsh-skydive@0.3.0` 独立记录**：结论为有限通过（Conditional），置信度中低。依据为已安装包静态权限面（19 个代码文件＝17 JS＋2 Swift，修正台账原先“24 JS”计数错误）与 rc.4 实际加载验收。记录明确继承宿主 CUA 高权限、窗口文字／可选截图经宿主 LLM 路由进入模型上下文、提示注入与默认预览／显式后台／逐步确认边界、macOS 语音可选子进程、许可证未确认及 README 非商业声明；未做全包逐行审计、独立漏洞检索或运行期沙箱，不升级已有其他插件安全结论。
 ## v3.0.0 — 2026-12-16
 tested-with: DSH 0.3.0-rc.2
 

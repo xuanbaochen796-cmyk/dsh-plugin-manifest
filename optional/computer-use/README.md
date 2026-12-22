@@ -1,5 +1,7 @@
 # optional/computer-use — 第三方电脑操控（可选件）
 
+> 当前状态（2026-12-22）：本机 desktop profile 未安装本可选件。下面保留其能力说明、历史安装方式与静态审查范围；当前运行的是宿主内置官方 CUA，不要把此可选件配置当作已启用。
+
 `@copylee/dsh-computer-use`（挂载 id `copylee-computer-use`，1 条）：第三方 Windows 桌面操控工具面（`computer`／`computer_batch`／`windows`／`ui_elements`／`show_user`／`clipboard` 等），支持按 App 授权、截图／点击／输入／滚轮、圈画示范与宏等。
 
 - 上游：npm；`github.com/copylee711/dsh-computer-use`（Windows x64，需 Electron 桌面宿主）

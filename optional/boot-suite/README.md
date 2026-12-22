@@ -2,6 +2,8 @@
 
 `dsh-boot-suite`：桌面 App 启动时的两幕动画（暖白／鲸鱼娘扫描睁眼）、可换聊天背景与循环视频、内置 iframe 启动模板「全景大肥鱼-含彩蛋版」。
 
+> 当前运行记录（2026-12-22）：本机已安装 `2.16.20` 并启用；同日真实 `verify.ps1 -Profile desktop -TwinProfile -BootProbe` 点名包含本可选件，现有 desktop 已装集合 21 包／37 id 启动验收通过（`RESULT: OK`，孪生复用已装包，不是全新安装）。这是加载验证，不是本仓对 `2.16.20` 的源码审计，旧安全记录仍为元数据级有限通过，见 [`../../docs/OPTIONAL_PLUGIN_SECURITY.md`](../../docs/OPTIONAL_PLUGIN_SECURITY.md)。
+
 - 挂载 id：`dsh-boot-suite`（1 条）
 - 上游：npm；`github.com/LeeRolling/dsh-boot-suite`
 - 作用面：**只在桌面 App 窗口显示**；不改宿主指令层、不改宿主文件、不写 registry。不装就是没有开机动画，别的功能一个不少。

@@ -1,0 +1,40 @@
+{
+  "schemaVersion": 1,
+  "description": "Verified host x plugin version set recorded on 2026-12-16 from an isolated DSH 0.3.0-rc.2 test profile (CLI 0.3.0-rc.2). At test time the default install still had 19 core packages including @copylee/dsh-computer-use (31 mount ids), then adding the two optional extras produced the full 21-package / 37-id set. BootProbe passed at both stages. The manifest was then updated to make @copylee/dsh-computer-use optional, so that same 21-package set is now classified as 18 core + 3 optional. The default installer still installs latest; pass this file to -LockFile to pin the versions below (optional entries are accepted but not required by the core lock check).",
+  "verifiedAt": "2026-12-16",
+  "host": {
+    "dshVersion": "0.3.0-rc.2",
+    "platform": "Windows 11 22631",
+    "shell": "PowerShell 7.7.1",
+    "profile": "0.3.0-rc.2"
+  },
+  "source": "Two real-machine stages on the isolated CLI test profile 0.3.0-rc.2 (dsh CLI 0.3.0-rc.2): install.ps1 default core (then 19 packages incl. @copylee/dsh-computer-use) -> verify.ps1 -Profile 0.3.0-rc.2 -DshCli ... -BootProbe -> RESULT: OK (31/31 ids); then optional boot-suite + purge installs -> verify.ps1 -Profile 0.3.0-rc.2 -DshCli ... -IncludeOptional -BootProbe -> RESULT: OK (21 packages, 37/37 ids). Reclassified @copylee/dsh-computer-use as optional afterwards; core-only 18 was not separately reinstalled or re-run.",
+  "packages": {
+    "@changfenhuang/dsh-genui": "0.18.2",
+    "@copylee/dsh-computer-use": "1.2.5",
+    "@michengai/dsh-archive-manager": "1.8.3",
+    "@michengai/dsh-btw": "1.4.8",
+    "@michengai/dsh-skills-manager": "1.5.14",
+    "billion-context": "0.1.219",
+    "dsh-better-sidebar": "0.35.1",
+    "dsh-boot-suite": "2.16.18",
+    "dsh-context": "0.95.3",
+    "dsh-cost-meter": "1.9.117",
+    "dsh-free-search": "1.2.2",
+    "dsh-mnemon": "0.5.68",
+    "dsh-ops": "0.5.8",
+    "dsh-prompt-enhance": "0.3.6",
+    "dsh-purge-community": "1.8.9",
+    "dsh-rewind-plugin": "0.28.0",
+    "dsh-status-rotator": "0.38.0",
+    "dsh-univer-office": "0.8.0",
+    "dsh-unlag": "1.17.20",
+    "dsh-whale-widget": "0.4.3",
+    "dshmarket": "1.88.2"
+  },
+  "optionalPackages": {
+    "@copylee/dsh-computer-use": "1.2.5",
+    "dsh-boot-suite": "2.16.18",
+    "dsh-purge-community": "1.8.9"
+  }
+}

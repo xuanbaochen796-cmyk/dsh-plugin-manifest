@@ -47,7 +47,7 @@ function Resolve-DshCli([string]$explicit) {
 $dsh = Resolve-DshCli $DshCli
 
 # --- 0. host gate -----------------------------------------------------------
-# installing 18 packages onto a host where one of them cannot even import wastes
+# installing 19 packages onto a host where one of them cannot even import wastes
 # a backup and a full install run; refuse up front, and say what is known.
 $dshVer = ''
 try { $dshVer = Get-DshVersionToken ([string](& $dsh --version 2>$null | Out-String)) } catch { $dshVer = '' }
@@ -92,7 +92,8 @@ $pkgs = @(
   'dsh-rewind-plugin',
   '@changfenhuang/dsh-genui',
   '@michengai/dsh-skills-manager',
-  'dsh-unlag'
+  'dsh-unlag',
+  'dsh-skydive'
 )
 
 $lock = @{}

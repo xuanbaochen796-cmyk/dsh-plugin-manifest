@@ -125,7 +125,7 @@ $dupLock = Read-LockFile $tmp
 Check 'lock: duplicate entry reported' (@(Get-LockProblems $dupLock $names | Where-Object { $_.Kind -eq 'duplicate' }).Count -eq 1)
 Remove-Item -LiteralPath $tmp -Force -ErrorAction SilentlyContinue
 
-Check 'host compat: verified host' ((Get-HostCompat '0.2.2-rc.5').Status -eq 'verified' -and (Get-HostCompat '0.3.0-rc.2').Status -eq 'verified')
+Check 'host compat: verified hosts' ((Get-HostCompat '0.2.2-rc.5').Status -eq 'verified' -and (Get-HostCompat '0.3.0-rc.2').Status -eq 'verified' -and (Get-HostCompat '0.3.0-rc.4').Status -eq 'verified')
 Check 'host compat: known-incompatible host' ((Get-HostCompat '0.2.3-alpha.4').Status -eq 'incompatible')
 Check 'host compat: rc.3 blocked by dsh-ops and schemastery' ((Get-HostCompat '0.3.0-rc.3').Status -eq 'incompatible' -and (Get-HostCompat '0.3.0-rc.3').Reason -match 'dsh-ops' -and (Get-HostCompat '0.3.0-rc.3').Reason -match 'schemastery')
 Check 'host compat: unknown host is untested' ((Get-HostCompat '9.9.9').Status -eq 'untested')
@@ -188,38 +188,66 @@ Check 'verify.ps1 rejects an empty plugin list' ($vf -match 'zero packages')
 Check 'verify.ps1 decodes native CLI output as UTF-8' ($vf -match '\[Console\]::OutputEncoding\s*=\s*\[System\.Text\.UTF8Encoding\]::new\(\$false\)')
 Check 'install.ps1 extracts the version token strictly' ($inf -match 'Get-DshVersionToken')
 
-# verified version set: host x plugin versions measured on the desktop profile
+# Current verified version set recorded on 0.3.0-rc.4. This was a real
+# verify.ps1 -TwinProfile -BootProbe run against the existing installed desktop
+# set (node_modules reused via junction), not a fresh or clean-room install.
 $blPath = Join-Path $root 'configs/install-snapshot.baseline.json'
 $bl = $null
 if (Test-Path -LiteralPath $blPath) { $bl = Get-Content -LiteralPath $blPath -Raw | ConvertFrom-Json }
-Check 'baseline: file exists and has schema/host/date/source' ($null -ne $bl -and [int]$bl.schemaVersion -eq 1 -and [string]$bl.host.dshVersion -eq '0.3.0-rc.2' -and [string]$bl.host.platform -and [string]$bl.host.shell -and [string]$bl.host.profile -and [string]$bl.verifiedAt -and [string]$bl.source -match 'verify\.ps1')
-Check 'baseline: host version is a verified host' ((Get-HostCompat ([string]$bl.host.dshVersion)).Status -eq 'verified')
+Check 'baseline: current file exists and records rc.4 twin verification' ($null -ne $bl -and [int]$bl.schemaVersion -eq 1 -and [string]$bl.host.dshVersion -eq '0.3.0-rc.4' -and [string]$bl.host.platform -and [string]$bl.host.shell -and [string]$bl.host.profile -match 'desktop' -and [string]$bl.verifiedAt -eq '2026-12-22' -and [string]$bl.source -match 'verify\.ps1' -and [string]$bl.source -match '-TwinProfile' -and [string]$bl.source -match 'not a fresh install')
+Check 'baseline: current host version is an actually verified host' ((Get-HostCompat ([string]$bl.host.dshVersion)).Status -eq 'verified' -and [string]$bl.host.dshVersion -eq '0.3.0-rc.4')
 $blPkgNames = @($bl.packages.PSObject.Properties.Name)
 $blOptNames = @($bl.optionalPackages.PSObject.Properties.Name)
-$blMissing = @(($coreNames + $optNames) | Where-Object { $blPkgNames -notcontains $_ })
-$blExtra = @($blPkgNames | Where-Object { ($coreNames + $optNames) -notcontains $_ })
-Check 'baseline: packages cover core + optional exactly' ($blMissing.Count -eq 0 -and $blExtra.Count -eq 0) (($blMissing + $blExtra) -join ',')
+$installedOptional = @('dsh-boot-suite', 'dsh-purge-community')
+$blCurrentNames = @($coreNames + $installedOptional)
+$blMissing = @($blCurrentNames | Where-Object { $blPkgNames -notcontains $_ })
+$blExtra = @($blPkgNames | Where-Object { $blCurrentNames -notcontains $_ })
+Check 'baseline: current packages are exactly the 19 core plus the 2 installed optional packages' ($blPkgNames.Count -eq 21 -and $blMissing.Count -eq 0 -and $blExtra.Count -eq 0) (($blMissing + $blExtra) -join ',')
+Check 'baseline: current optionalPackages are exactly boot-suite and purge' (($blOptNames -join ',') -eq ($installedOptional -join ',') -and -not ($blOptNames -contains '@copylee/dsh-computer-use')) ($blOptNames -join ',')
 $blBadVer = @()
 foreach ($n in $blPkgNames) {
   $v = [string]$bl.packages.PSObject.Properties[$n].Value
   if ($v -notmatch '^[0-9]+\.[0-9]+\.[0-9]+(?:-[0-9A-Za-z.-]+)?$') { $blBadVer += ($n + '=' + $v) }
 }
-Check 'baseline: versions are semver-like' ($blBadVer.Count -eq 0) ($blBadVer -join ',')
+Check 'baseline: current versions are semver-like' ($blBadVer.Count -eq 0) ($blBadVer -join ',')
 $blBadOpt = @()
-foreach ($n in $optNames) {
+foreach ($n in $blOptNames) {
   $a = [string]$bl.optionalPackages.PSObject.Properties[$n].Value
   $c = [string]$bl.packages.PSObject.Properties[$n].Value
   if ($a -ne $c) { $blBadOpt += $n }
 }
-Check 'baseline: optionalPackages agree with packages' ($blBadOpt.Count -eq 0) ($blBadOpt -join ',')
+Check 'baseline: current optionalPackages agree with packages' ($blBadOpt.Count -eq 0) ($blBadOpt -join ',')
 $blLock = Read-LockFile $blPath
-Check 'baseline: works as a lock for core + optional' (@(Get-LockProblems $blLock $coreNames -AllowExtra $optNames).Count -eq 0)
+Check 'baseline: current file works as a lock for all 19 core packages' (@(Get-LockProblems $blLock $coreNames -AllowExtra $optNames).Count -eq 0)
+
+# Archived rc.2 two-stage install verification, retained verbatim as history.
+$arcPath = Join-Path $root 'configs/install-snapshot.baseline-2026-12-16.json'
+$arc = $null
+if (Test-Path -LiteralPath $arcPath) { $arc = Get-Content -LiteralPath $arcPath -Raw | ConvertFrom-Json }
+Check 'baseline archive: rc.2 file exists with original host/date/source' ($null -ne $arc -and [int]$arc.schemaVersion -eq 1 -and [string]$arc.host.dshVersion -eq '0.3.0-rc.2' -and [string]$arc.host.platform -and [string]$arc.host.shell -and [string]$arc.host.profile -and [string]$arc.verifiedAt -eq '2026-12-16' -and [string]$arc.source -match 'Two real-machine stages')
+Check 'baseline archive: rc.2 remains a known historical verified host' ((Get-HostCompat ([string]$arc.host.dshVersion)).Status -eq 'verified')
+$arcPkgNames = @($arc.packages.PSObject.Properties.Name)
+$arcOptNames = @($arc.optionalPackages.PSObject.Properties.Name)
+$arcHistoricalNames = @(($coreNames + $optNames) | Where-Object { $_ -ne 'dsh-skydive' })
+$arcMissing = @($arcHistoricalNames | Where-Object { $arcPkgNames -notcontains $_ })
+$arcExtra = @($arcPkgNames | Where-Object { $arcHistoricalNames -notcontains $_ })
+Check 'baseline archive: original 21 packages cover the historical set exactly (no skydive)' ($arcPkgNames.Count -eq 21 -and $arcMissing.Count -eq 0 -and $arcExtra.Count -eq 0) (($arcMissing + $arcExtra) -join ',')
+Check 'baseline archive: historical rc.2 versions were not overwritten' ([string]$arc.packages.'dsh-ops' -eq '0.5.8' -and [string]$arc.packages.'dsh-boot-suite' -eq '2.16.18' -and [string]$arc.packages.'dsh-purge-community' -eq '1.8.9' -and [string]$arc.packages.'@copylee/dsh-computer-use' -eq '1.2.5' -and $null -eq $arc.packages.PSObject.Properties['dsh-skydive'])
+$arcBadOpt = @()
+foreach ($n in $arcOptNames) {
+  $a = [string]$arc.optionalPackages.PSObject.Properties[$n].Value
+  $c = [string]$arc.packages.PSObject.Properties[$n].Value
+  if ($a -ne $c) { $arcBadOpt += $n }
+}
+Check 'baseline archive: historical optionalPackages agree with packages' ($arcOptNames.Count -eq 3 -and $arcBadOpt.Count -eq 0) ($arcBadOpt -join ',')
+$arcLock = Read-LockFile $arcPath
+Check 'baseline archive: works as a lock for its historical verified set only' (@(Get-LockProblems $arcLock $arcHistoricalNames -AllowExtra $optNames).Count -eq 0)
 
 # permission audit: complete fields, enum values, boolean flag, evidence for each package
 $pa = $m.permissionAudit
 Check 'permissionAudit: method and limits recorded' ($null -ne $pa -and [string]$pa.method -match 'static source scan' -and [string]$pa.limits)
 $iv = $pa.installVerification
-Check 'permissionAudit: 0.3.0-rc.2 install verification recorded separately' ($null -ne $iv -and [string]$iv.host -eq '0.3.0-rc.2' -and [string]$iv.date -eq '2026-12-16' -and [string]$iv.result -match '19 packages' -and [string]$iv.result -match '21 packages' -and [string]$iv.scope -match 'not a runtime permission sandbox' -and [string]$pa.method -notmatch 'install verified')
+Check 'permissionAudit: 0.3.0-rc.4 installed-set verification recorded separately' ($null -ne $iv -and [string]$iv.host -eq '0.3.0-rc.4' -and [string]$iv.date -eq '2026-12-22' -and [string]$iv.result -match '21 installed packages' -and [string]$iv.result -match '37 ids' -and [string]$iv.scope -match 'not a fresh install' -and [string]$iv.scope -match 'not a runtime permission sandbox' -and [string]$pa.method -notmatch 'install verified')
 $labErr = @()
 foreach ($k in @('fs', 'net', 'exec', 'credentials', 'modifiesHost')) {
   if (-not $pa.labels.PSObject.Properties[$k] -or -not [string]$pa.labels.PSObject.Properties[$k].Value) { $labErr += $k }
@@ -249,6 +277,20 @@ $whalePkg = @($pkgs | Where-Object { $_.name -eq 'dsh-whale-widget' })[0]
 Check 'permissions: whale widget records the npm-view shell call' ($whalePkg.permissions.exec -contains 'shell')
 $hostWriters = @($pkgs | Where-Object { $_.permissions.modifiesHost -eq $true } | ForEach-Object { $_.name })
 Check 'permissions: dshmarket and dsh-ops are flagged as host writers' (($hostWriters -contains 'dshmarket') -and ($hostWriters -contains 'dsh-ops'))
+
+# Security review scope and evidence: new core plugins are not exempt, and skydive has its own record.
+$sec = Read-Text 'docs/OPTIONAL_PLUGIN_SECURITY.md'
+$contrib = Read-Text 'CONTRIBUTING.md'
+Check 'security policy: core and optional new plugins both require an independent record' ($contrib -match '无论进入核心还是可选' -and $sec -match '无论进入核心还是可选' -and $sec -match '进入核心不免审')
+Check 'security policy: legacy core review debt is disclosed, not papered over' ($sec -match '历史范围说明' -and $sec -match '历史欠账' -and $sec -match '不补写未做过的结论')
+$sdStart = $sec.IndexOf('## 4. ' + [char]96 + 'dsh-skydive' + [char]96)
+$sdEnd = $sec.IndexOf('## 复审历史', $sdStart)
+$sdSection = if ($sdStart -ge 0 -and $sdEnd -gt $sdStart) { $sec.Substring($sdStart, $sdEnd - $sdStart) } else { '' }
+Check 'security record: skydive has its own section (not an aggregate conclusion)' ($sdStart -ge 0 -and $sdSection -match 'dsh-skydive@0\.3\.0' -and $sdSection -match '有限通过（Conditional）' -and $sdSection -match '置信度：中低')
+Check 'security record: skydive states scope, license and no full audit' ($sdSection -match '19 个代码文件（17 个 JS＋2 个 Swift）' -and $sdSection -match '未逐行完成全包安全审计' -and $sdSection -match '许可证.*未确认' -and $sdSection -match '仅供研究与学习')
+Check 'security record: skydive records inherited model/desktop data paths' ($sdSection -match '窗口文本' -and $sdSection -match '宿主 CUA' -and $sdSection -match '宿主 LLM' -and $sdSection -match 'macOS' -and $sdSection -match '语音默认关')
+$sdPkg = @($pkgs | Where-Object { $_.name -eq 'dsh-skydive' })[0]
+Check 'permissions: skydive evidence corrects source count and records host-CUA limits' ([string]$sdPkg.permissions.evidence -match '17 JS \+ 2 Swift' -and [string]$sdPkg.permissions.evidence -notmatch '24 JS' -and [string]$sdPkg.permissions.evidence -match 'inherited indirectly from host CUA')
 
 Write-Host ''
 if ($script:fail) { Write-Host ('RESULT: FAIL ({0})' -f $script:fail); exit 1 }

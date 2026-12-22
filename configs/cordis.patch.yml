@@ -45,6 +45,12 @@
   name: dsh-better-sidebar
   config:
     agentOpenTools: false
+    pluginSettings:
+      clues:
+        layout:
+          browse: true
+          packs: true
+        activeSource: builtin.files
     guideOrder:
       - dsh-better-sidebar:files::files
       - "@deepseek-ai/dsh-client-ui-sidebar-terminal::new"
@@ -99,6 +105,8 @@
         include:mnemon-strategy-light-context:
           config: {}
         include:mnemon-strategy-auto-capture:
+          config: {}
+        include:mnemon-strategy-general:
           config: {}
     recallQuality:
       policy: strict-v1
@@ -184,6 +192,9 @@
   disabled: false
 - id: dsh-rewind-plugin
   disabled: false
+  config:
+    autoCleanupEnabled: true
+    autoCleanupMaxAgeDays: 15
 - id: web-search-free
   name: dsh-free-search
   config:
@@ -330,3 +341,75 @@
   name: "@deepseek-ai/dsh-client-locale"
   config:
     preference: zh
+- id: ui-cua
+  name: "@deepseek-ai/dsh-cua"
+  config:
+    blockSystemInput: false
+    enabled: true
+- id: bili-native
+  disabled: false
+- id: bili-compaction-gate
+  disabled: false
+- id: dsh-ops
+  name: dsh-ops
+  config:
+    global:
+      bash: true
+      hidePwsh: true
+      hideOfficialTools: true
+      dynamicTools: true
+    minimal:
+      spillRetentionDays: 30
+      spillTotalBudgetMiB: 256
+      spillSweepEnabled: true
+      enabled: true
+    standard:
+      spillRetentionDays: 30
+      spillTotalBudgetMiB: 256
+      spillSweepEnabled: true
+      enabled: true
+      residentTools: true
+    ptc:
+      spillRetentionDays: 30
+      spillTotalBudgetMiB: 256
+      spillSweepEnabled: true
+      enabled: true
+      residentTools: true
+    ops-ptc:
+      residentTools: true
+      batchingGuidance: true
+      spillRetentionDays: 30
+      spillTotalBudgetMiB: 256
+      spillSweepEnabled: true
+      enabled: true
+      toolIndexFile: ops-tools.user.json
+    cordis:
+      spillRetentionDays: 30
+      spillTotalBudgetMiB: 256
+      spillSweepEnabled: true
+      enabled: true
+      residentTools: true
+    discovery:
+      enabled: true
+    download-guard:
+      enabled: false
+      downloadGuard:
+        template: ""
+    resultCache:
+      enabled: true
+      maxRoots: 0
+      maxTotalBytes: 0
+      maxAgeMs: 3600000
+      sweepEnabled: true
+    panel:
+      enabled: false
+    tui:
+      enabled: false
+    disk:
+      status:
+        includeRepository: false
+        maxEntries: 5000
+      retention:
+        enabled: false
+        maxAgeDays: 0
+        maxBytes: 0

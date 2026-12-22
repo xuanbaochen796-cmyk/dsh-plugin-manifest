@@ -1,7 +1,8 @@
 {
   "providers": {},
   "compress": {
-    "maxContextLimit": "50%"
+    "maxContextLimit": "50%",
+    "nudgeGrowthTokens": 70000
   },
   "dsh": {
     "contextTab": false

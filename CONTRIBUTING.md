@@ -7,7 +7,7 @@
 1. 在 Issue 里提供：包名、用途、上游仓库与文档、维护者、许可证、最近发布时间、是否需要额外权限或外部服务。
 2. 完成来源与供应链核验：包名与仓库是否一致、是否同名仿冒、依赖是否固定、安装时是否下载额外内容。
 3. 完成权限与行为审查：文件、网络、命令执行、凭据、数据上传、宿主配置修改、资源占用、自动化触发。
-4. 在 [`docs/OPTIONAL_PLUGIN_SECURITY.md`](docs/OPTIONAL_PLUGIN_SECURITY.md) 写一条独立记录（字段见该文件表头），结论必须是「通过／有限通过／待核实／拒绝收录」之一，并写清证据与置信度。
+4. 在 [`docs/OPTIONAL_PLUGIN_SECURITY.md`](docs/OPTIONAL_PLUGIN_SECURITY.md) 写一条独立记录（文件名沿用历史，范围覆盖核心与可选件；字段见该文件表头），结论必须是「通过／有限通过／待核实／拒绝收录」之一，并写清证据与置信度。**新增第三方插件无论进入核心还是可选，均须先有这条记录；进入核心不是豁免。**没有实际审查证据就写待核实或限定范围，不补写「通过」。
 5. 改 `plugin-manifest/plugins.json`：`packages[]` 增条目、`mountIds[]` 增 id、`counts` 同步；若是可选件，进 `optional[]` 并给 `risk`，**不要**进 `mountIds[]`。
 6. 同步 `plugin-manifest/install.ps1` 的 `$pkgs` 列表、`插件名单.md`、根 `README.md` 的插件总表。
 7. 跑 `tests/manifest.Tests.ps1` 与 `tests/boot-probe.Tests.ps1`，都必须 `RESULT: OK`。
